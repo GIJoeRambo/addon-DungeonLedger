@@ -13,11 +13,11 @@ local function place()
  local roomL=left*scale-8
  local side=roomR>=300*scale or roomR>=roomL
  local room=side and roomR or roomL
- f:SetWidth(math.max(120,math.min(300,room/scale-22)))
+ f:SetWidth(math.max(120,math.min(300,room/scale-8)))
  f:SetHeight(owner:GetHeight())
  f:ClearAllPoints()
- if side then f:SetPoint("TOPLEFT",owner,"TOPRIGHT",14,0)
- else f:SetPoint("TOPRIGHT",owner,"TOPLEFT",-14,0) end
+ if side then f:SetPoint("TOPLEFT",owner,"TOPRIGHT",0,0)
+ else f:SetPoint("TOPRIGHT",owner,"TOPLEFT",0,0) end
 end
 function V.Hide()
  if not f then return end
