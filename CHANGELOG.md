@@ -1,5 +1,12 @@
 # 更新日志
 
+## 0.5.0 UI follow-up
+
+- Compact gallery cards from 166 to 104 pixels and crop cover textures more tightly; original assets unchanged.
+- Reduce detail banner height and expand encounter and loot scroll areas.
+- Explicitly anchor scroll children and protect optional item-cache lookups and icon rendering so offline loot rows can render without cached item information.
+- Client rendering and the reported empty-loot issue still require in-game verification.
+
 ## 0.4.3-ui-alpha
 
 - 目录改为双列宽幅封面，副本名和等级分别放在左上与左下。返回时保留目录滚动位置。
