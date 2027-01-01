@@ -388,7 +388,7 @@ end
 
 function UI.detailPortrait(parent,target)
  local rim=CreateFrame('Frame',nil,parent); rim:SetAllPoints(parent); rim:SetFrameLevel(parent:GetFrameLevel()+5); rim:EnableMouse(false)
- target.bossIcon=texture(parent,'ARTWORK'); target.bossIcon:SetSize(60,60); target.bossIcon:SetPoint('TOPLEFT',16,-10); target.bossDragon=texture(rim,'OVERLAY'); target.bossDragon:SetSize(77,77); target.bossDragon:SetPoint('CENTER',target.bossIcon); target.bossDragon:SetTexture(D.Resources.Texture('dragon')); target.bossBadge=rim:CreateTexture(nil,'OVERLAY',nil,6); target.bossBadge:SetSize(30,30); target.bossBadge:SetPoint('CENTER',target.bossIcon,'BOTTOMLEFT',9,5); target.bossBadge:SetTexture(D.Resources.Texture('levelBadge')); target.bossLevel=rim:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); target.bossLevel:SetPoint('CENTER',target.bossBadge); target.bossLevel:SetTextColor(1,1,1); 
+ target.bossIcon=texture(parent,'ARTWORK'); target.bossIcon:SetSize(72,72); target.bossIcon:SetPoint('TOPLEFT',10,-4); target.bossDragon=texture(rim,'OVERLAY'); target.bossDragon:SetSize(90,90); target.bossDragon:SetPoint('CENTER',target.bossIcon); target.bossDragon:SetTexture(D.Resources.Texture('dragon')); target.bossBadge=rim:CreateTexture(nil,'OVERLAY',nil,6); target.bossBadge:SetSize(30,30); target.bossBadge:SetPoint('CENTER',target.bossIcon,'BOTTOMLEFT',9,5); target.bossBadge:SetTexture(D.Resources.Texture('levelBadge')); target.bossLevel=rim:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); target.bossLevel:SetPoint('CENTER',target.bossBadge); target.bossLevel:SetTextColor(1,1,1); 
 end
 
 function UI.mapMarker(parent)
