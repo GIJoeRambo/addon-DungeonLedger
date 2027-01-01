@@ -92,7 +92,10 @@ local function cover(t,instance)
  else t:SetTexCoord(.03,.97,.32,.76) end
  return true
 end
+local media='Interface\\AddOns\\DungeonLedger\\Media\\'
 local function portrait(t,boss)
+ if boss.trash then image(t,media..'LootBags.tga'); return end
+ if boss.customIcon then image(t,boss.customIcon); return end
  image(t,nil,'Interface\\Icons\\INV_Misc_QuestionMark')
  local file=D.portraits[boss.displayID or 0]
  if file then image(t,'Interface\\AddOns\\DungeonLedger\\Media\\'..file:gsub('/','\\')) end
@@ -150,9 +153,13 @@ renderHome=function(reset,scan)
 end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
- local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width-4,48); b:SetPoint('TOPLEFT',2,-(i-1)*50); solid(b,{.105,.09,.075,1}); border(b)
+ local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width-4,64); b:SetPoint('TOPLEFT',2,-(i-1)*66); solid(b,{.105,.09,.075,1}); border(b)
  b.sel=texture(b,'BACKGROUND',{.38,.26,.105,.8}); b.sel:SetAllPoints(); b.sel:Hide()
- b.icon=texture(b,'ARTWORK'); b.icon:SetSize(36,36); b.icon:SetPoint('LEFT',6,0); b.name=label(b,49,-8,13,'',C.white,bossPane.width-64)
+ b.icon=texture(b,'ARTWORK'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-22,13,'',C.white,bossPane.width-120)
+ b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
+ b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
+ b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
+ b.rare=label(b,bossPane.width-48,-22,12,'',C.gold,42)
  local hl=texture(b,'HIGHLIGHT',{.9,.7,.3,.14}); hl:SetAllPoints(); b:SetScript('OnClick',function(self) if self.data then openBoss(self.data) end end); bossRows[i]=b; return b
 end
 local function itemRow(i)
@@ -213,8 +220,14 @@ openInstance=function(d)
  paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); items={}; lootPane:resize(0,true)
  detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.desc:SetText(''); detail.lootStatus:SetText(''); detail.bossIcon:Hide()
- for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide(); r:Show() end
- bossPane:resize(#encounters*50,true); if encounters[1] then openBoss(encounters[1]) end
+ for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
+  local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or d.name]
+  local level=levels and levels[b.name]
+  r.badge:SetShown(level~=nil and not b.trash and not b.recipeTab)
+  r.level:SetShown(level~=nil and not b.trash and not b.recipeTab); r.level:SetText(level or '')
+  r.dragon:SetShown(b.rare==true); r.rare:SetText(b.rare and L('稀有','Rare') or '')
+  r:Show() end
+ bossPane:resize(#encounters*66,true); if encounters[1] then openBoss(encounters[1]) end
 end
 function D.update()
  if not full then return end
