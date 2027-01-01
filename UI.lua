@@ -360,6 +360,7 @@ end
 local function questDetail(q)
  local p=detail.questRight
  p.title:SetText(questField(q,'name') or ''); p.check:SetShown(questDone(q)); classIcon(p.class,q)
+ p.class:ClearAllPoints(); p.class:SetPoint('TOPLEFT',p.title,'TOPLEFT',math.min(310,p.title:GetStringWidth()+8),0)
  p.level:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
  p.share:SetEnabled(shareIndex(q)~=nil); p.share.quest=q
  p.body:Hide()
@@ -372,13 +373,13 @@ local function questDetail(q)
   if v[2] then y=y+21+section.body:GetStringHeight()+14 end
  end
  clear(p.rewards)
- local raw=rewardText(questField(q,'rewards') or '')
- local xp=raw:match('([%d,%.]+)%s*XP')
+ local raw=rewardText(q.rewardSummary or q.rewards or questField(q,'rewards') or '')
+ local xp=raw:match('([%d,%.]+)%s*XP') or (D.FOREVER_QUEST_XP_FALLBACK and D.FOREVER_QUEST_XP_FALLBACK[q.id]) or q.liveXPFallback
  local money=raw:match('(%d+g%s*%d*s?%s*%d*c?)') or raw:match('(%d+s%s*%d*c?)') or raw:match('(%d+c)')
  local rep={}
  for faction,amount in raw:gmatch('([%a][%a%s%-]+)%s+%+(%d+)') do rep[#rep+1]=faction..' +'..amount end
  local summary={}
- if xp then summary[#summary+1]=L('经验：','Experience: ')..'+'..xp end
+ if xp then summary[#summary+1]=L('经验：','Experience: ')..'+'..tostring(xp) end
  if #rep>0 then summary[#summary+1]=L('声望：','Reputation: ')..table.concat(rep,' / ') end
  if money then summary[#summary+1]=L('钱币：','Money: ')..money end
  p.summary:SetText(table.concat(summary,'\n')); p.summary:ClearAllPoints(); p.summary:SetPoint('TOPLEFT',8,-y); p.summary:SetShown(#summary>0)
@@ -423,31 +424,60 @@ local function showQuests(keep)
   paint(b.fill,active and c or (theme and theme.row or C.panel))
   if b.questRim then b.questRim:SetBackdropBorderColor(math.min(1,c[1]+.25),math.min(1,c[2]+.25),math.min(1,c[3]+.25),active and 1 or .65) end
  end
- local y,i=0,0; p.groups=p.groups or {}; clear(p.groups); local groupIndex=0
+ local y,i=0,0; p.groups=p.groups or {}; clear(p.groups); p.steps=p.steps or {}; clear(p.steps); local stepIndex=0
  local function add(q,child,parent)
   i=i+1; local row=p.rows[i]
   if not row then
-   row=button(p.scroll.child,0,0,277,54,'',function() end); questBevel(row,11); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row=button(p.scroll.child,0,0,277,54,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
    row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(media..'QuestChain.tga'); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
-   row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,30,-29,11,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-25,0); questFont(row.txt,13); questFont(row.sub,11)
+   row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,30,-29,13,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-32,0); questFont(row.txt,13); questFont(row.sub,13)
    row:SetScript('OnClick',function(self) questSelected=self.quest; questExpanded=self.parentQuest or self.quest; showQuests(true) end); p.rows[i]=row
   end
   row.quest=q; row.parentQuest=parent; row.chain:SetShown(not child and D.QUEST_PREREQ_CHAINS and #(D.QUEST_PREREQ_CHAINS[q.id] or {})>0 or false); local completed=questDone(q)
   paint(row.fill,(q==questSelected or (questSelected and q.id==questSelected.id)) and (theme and theme.rowSelected or {.38,.26,.105,1}) or (theme and theme.row or C.panel))
-  if row.questRim then row.questRim:SetBackdropBorderColor(completed and .24 or .57,completed and .73 or .40,completed and .19 or .22,1) end
+  if row.questRim then row.questRim:SetBackdropBorderColor(completed and .38 or .57,completed and 1 or .40,completed and .30 or .22,1) end
   tint(row.txt,completed and {.35,.85,.3} or C.gold); row.check:SetShown(completed); classIcon(row.class,q)
   row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
-  row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required')); row:Show(); y=y+60
+  row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
+  row.chain:ClearAllPoints(); row.chain:SetPoint('RIGHT',row.class:IsShown() and -53 or -32,0)
+  row:Show(); y=y+58
  end
  for _,q in ipairs(qs) do
   local top=y; add(q)
-  if questExpanded==q then
-   for _,step in ipairs(D.QUEST_PREREQ_CHAINS and D.QUEST_PREREQ_CHAINS[q.id] or {}) do
+  local parentRow=p.rows[i]
+  parentRow:SetHeight(54)
+  local steps=D.QUEST_PREREQ_CHAINS and D.QUEST_PREREQ_CHAINS[q.id] or {}
+  if questExpanded==q and #steps>0 then
+   local base=y-4
+   for n,step in ipairs(steps) do
     local child={}; for k,v in pairs(D.QUEST_PREREQ_DETAILS and D.QUEST_PREREQ_DETAILS[step.id] or {}) do child[k]=v end
-    child.id=step.id; child.name=step.name; if questSelected and questSelected.id==child.id then questSelected=child end
-    add(child,true,q)
+    child.id=step.id; child.name=step.name
+    if questSelected and questSelected.id==child.id then questSelected=child end
+    stepIndex=stepIndex+1
+    local row=p.steps[stepIndex]
+    if not row then
+     row=CreateFrame('Button',nil,p.scroll.child); row:SetHeight(20)
+     row.fill=texture(row,'BACKGROUND'); row.fill:SetAllPoints()
+     row.txt=label(row,5,-2,13,'',C.gold,205); questFont(row.txt,13)
+     row.check=checkTexture(row); row.check:SetSize(16,16); row.check:SetPoint('RIGHT',-5,0)
+     row:SetScript('OnClick',function(self) questSelected=self.quest; questExpanded=self.parentQuest; showQuests(true) end)
+     p.steps[stepIndex]=row
+    end
+    row.quest=child; row.parentQuest=q; row:SetFrameLevel(parentRow:GetFrameLevel()+3)
+    row:ClearAllPoints(); row:SetPoint('TOPLEFT',30,-base-(n-1)*20); row:SetWidth(p.scroll.width-42)
+    paint(row.fill,questSelected==child and (theme and theme.rowSelected or C.panel) or {.035,.045,.035,1})
+    row.txt:SetText(n..'. '..(questField(child,'name') or '')); tint(row.txt,questDone(child) and {.35,.85,.3} or C.gold); row.check:SetShown(questDone(child)); row:Show()
    end
-   if y>top+60 then groupIndex=groupIndex+1; local g=p.groups[groupIndex]; if not g then g=CreateFrame('Frame',nil,p.scroll.child); questBevel(g,11); g:EnableMouse(false); p.groups[groupIndex]=g end; g:ClearAllPoints(); g:SetPoint('TOPLEFT',0,-top); g:SetSize(p.scroll.width,y-top-6); if g.questRim then g.questRim:SetBackdropBorderColor(.35,.65,.27,1) end; g:Show() end
+   parentRow:SetHeight(54+#steps*20+8)
+   parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('TOPLEFT',5,-16)
+   parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('TOPRIGHT',-3,-16)
+   parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('TOPRIGHT',-32,-18)
+   parentRow.chain:ClearAllPoints(); parentRow.chain:SetPoint('TOPRIGHT',parentRow.class:IsShown() and -53 or -32,-18)
+   y=top+parentRow:GetHeight()+4
+  else
+   parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('LEFT',5,0)
+   parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('RIGHT',-3,0)
+   parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('RIGHT',-32,0)
   end
  end
  p.scroll:resize(y,not keep)
