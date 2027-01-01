@@ -69,7 +69,7 @@ local journalCovers = {
  stratholme='StratholmeHome.blp', shapersterrace='ShapersTerraceHome.blp',
  barrowdeeps='BarrowDeepsHome.blp', hyjalsummit='HyjalSummitHome.blp', onyxia='OnyxiasLairHome.blp',
 }
-local function cover(t,instance)
+local function cover(t,instance,wide)
  local file=journalCovers[instance.key]
  local aliases={deadmines='The Deadmines',stockade='The Stockade',stratholme='Stratholme: Living'}
  local artName=aliases[instance.key] or instance.name
@@ -79,7 +79,7 @@ local function cover(t,instance)
   t:SetTexture(nil)
   local loaded=t:SetTexture('Interface\\AddOns\\DungeonLedger\\Media\\'..file)
   if loaded~=false and t:GetTexture() then
-   t:SetTexCoord(.03,.97,.27,.73)
+   t:SetTexCoord(.03,.97,wide and .425 or .27,wide and .575 or .73)
    return true
   end
  end
@@ -88,9 +88,9 @@ local function cover(t,instance)
  if type(asset)=='string' then asset=asset:gsub('ForeverDungeonJournal','DungeonLedger') end
  image(t,asset,'Interface\\Icons\\INV_Misc_Book_09')
  if coords then
-  local l,r,top,bottom=unpack(coords); local mid=(top+bottom)/2; local half=(bottom-top)*.34
+  local l,r,top,bottom=unpack(coords); local mid=(top+bottom)/2; local half=(bottom-top)*(wide and .10 or .34)
   t:SetTexCoord(l,r,mid-half,mid+half)
- else t:SetTexCoord(.03,.97,.32,.76) end
+ else t:SetTexCoord(.03,.97,wide and .425 or .32,wide and .575 or .76) end
  return true
 end
 local media='Interface\\AddOns\\DungeonLedger\\Media\\'
@@ -244,7 +244,7 @@ openBoss=function(b)
 end
 openInstance=function(d)
  selectedInstance=d; selectedBoss=nil; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
- paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
+ paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); clear(lootHeaders); items={}; lootPane:resize(0,true)
  detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(''); detail.bossIcon:Hide()
  for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
@@ -276,7 +276,7 @@ function D.init()
  local gallery=panel(home,0,-39,842,483)
  grid=scroll(gallery,0,-1,842,481)
  detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-59); detail:SetSize(856,530); detail:Hide()
- local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetSize(280,70); local dim=texture(banner,'OVERLAY',{.04,.035,.03,.58}); dim:SetPoint('TOPLEFT',280,0); dim:SetPoint('BOTTOMRIGHT'); detail.title=label(banner,298,-12,21,'',C.gold,530); label(banner,299,-43,12,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),C.white)
+ local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetPoint('BOTTOMRIGHT',-1,1); local dim=texture(banner,'ARTWORK',{.025,.02,.015,.48}); dim:SetAllPoints(detail.hero); detail.title=label(banner,20,-10,24,'',{1,.87,.55},800); local subtitle=label(banner,21,-43,13,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),{1,1,1},800); for _,fs in ipairs({detail.title,subtitle}) do local font,size=fs:GetFont(); if font then fs:SetFont(font,size,'OUTLINE') end; fs:SetShadowColor(0,0,0,1); fs:SetShadowOffset(1,-1) end
  local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
  local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-27,19,'',C.gold,480); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,339,-124,11,L('类别','Category'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
