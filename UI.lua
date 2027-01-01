@@ -376,14 +376,35 @@ local function questDetail(q)
  local raw=rewardText(q.rewardSummary or q.rewards or questField(q,'rewards') or '')
  local xp=raw:match('([%d,%.]+)%s*XP') or (D.FOREVER_QUEST_XP_FALLBACK and D.FOREVER_QUEST_XP_FALLBACK[q.id]) or q.liveXPFallback
  local money=raw:match('(%d+g%s*%d*s?%s*%d*c?)') or raw:match('(%d+s%s*%d*c?)') or raw:match('(%d+c)')
- local rep={}
- for faction,amount in raw:gmatch('([%a][%a%s%-]+)%s+%+(%d+)') do rep[#rep+1]=faction..' +'..amount end
  local summary={}
- if xp then summary[#summary+1]='|TInterface\\Icons\\INV_Misc_Book_09:16:16:0:0|t '..L('经验：','Experience: ')..'+'..tostring(xp) end
- if #rep>0 then summary[#summary+1]='|TInterface\\Icons\\INV_Misc_Note_01:16:16:0:0|t '..L('声望：','Reputation: ')..table.concat(rep,' / ') end
- if money then summary[#summary+1]=L('钱币：','Money: ')..money end
- p.summary:SetText(table.concat(summary,'    ')); p.summary:ClearAllPoints(); p.summary:SetPoint('TOPLEFT',8,-y); p.summary:SetShown(#summary>0)
- if #summary>0 then y=y+p.summary:GetStringHeight()+16 end
+ local names={["Kirin Tor"]="肯瑞托",["Argent Dawn"]="银色黎明",["Darnassus"]="达纳苏斯",["Ironforge"]="铁炉堡",["Stormwind"]="暴风城",["Gnomeregan Exiles"]="诺莫瑞根流亡者",["Thunder Bluff"]="雷霆崖",["Orgrimmar"]="奥格瑞玛",["Undercity"]="幽暗城",["Darkspear Trolls"]="暗矛巨魔",["Booty Bay"]="藏宝海湾",["Ratchet"]="棘齿城",["Alliance"]="联盟",["Horde"]="部落"}
+ if xp then summary[#summary+1]={ '+'..tostring(xp),L('经验','Experience')} end
+ for faction,amount in raw:gmatch('([%a][%a%s%-]+)%s+%+(%d+)') do
+  faction=faction:match('^%s*(.-)%s*$')
+  local name=faction
+  if GetLocale()=='zhCN' then name=names[faction] or faction end
+  summary[#summary+1]={'+'..amount,name}
+ end
+ if money then summary[#summary+1]={money,L('钱币','Money')} end
+ p.summary:Hide(); p.rewardBadges=p.rewardBadges or {}; clear(p.rewardBadges)
+ local x=8; local lineHeight=26
+ for i,v in ipairs(summary) do
+  local badge=p.rewardBadges[i]
+  if not badge then
+   badge=CreateFrame('Frame',nil,p.scroll.child); badge:SetHeight(24); solid(badge,{.075,.15,.065,1}); questBevel(badge,8)
+   badge.amountBg=texture(badge,'ARTWORK',{.19,.46,.12,1}); badge.amountBg:SetPoint('TOPLEFT',3,-3); badge.amountBg:SetHeight(18)
+   badge.amount=label(badge,7,-4,13,'',C.white); questFont(badge.amount,13)
+   badge.name=label(badge,0,-4,13,'',C.white); questFont(badge.name,13)
+   p.rewardBadges[i]=badge
+  end
+  badge.amount:SetText(v[1]); badge.name:SetText(v[2])
+  local aw=math.ceil(badge.amount:GetStringWidth())+8
+  local w=aw+math.ceil(badge.name:GetStringWidth())+18
+  if x+w>474 and x>8 then x=8; y=y+lineHeight end
+  badge.amountBg:SetWidth(aw); badge.name:ClearAllPoints(); badge.name:SetPoint('TOPLEFT',aw+10,-4)
+  badge:SetWidth(w); badge:ClearAllPoints(); badge:SetPoint('TOPLEFT',x,-y); badge:Show(); x=x+w+6
+ end
+ if #summary>0 then y=y+lineHeight+16 end
  y=y+10
  local fallback=D.PREREQ_REWARD_ITEMS_FALLBACK and D.PREREQ_REWARD_ITEMS_FALLBACK[q.id]
  local rewards=q.rewardItems
@@ -441,7 +462,7 @@ local function showQuests(keep)
   row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
   row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
   row.chain:ClearAllPoints(); row.chain:SetPoint('RIGHT',row.class:IsShown() and -53 or -32,0)
-  row:Show(); y=y+58
+  row:Show(); y=y+56
  end
  for _,q in ipairs(qs) do
   local top=y; add(q)
@@ -449,7 +470,7 @@ local function showQuests(keep)
   parentRow:SetHeight(54)
   local steps=D.QUEST_PREREQ_CHAINS and D.QUEST_PREREQ_CHAINS[q.id] or {}
   if questExpanded==q and #steps>0 then
-   local base=y-4
+   local base=y-2
    for n,step in ipairs(steps) do
     local child={}; for k,v in pairs(D.QUEST_PREREQ_DETAILS and D.QUEST_PREREQ_DETAILS[step.id] or {}) do child[k]=v end
     child.id=step.id; child.name=step.name
@@ -474,15 +495,23 @@ local function showQuests(keep)
    parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('TOPRIGHT',-3,-16)
    parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('TOPRIGHT',-32,-18)
    parentRow.chain:ClearAllPoints(); parentRow.chain:SetPoint('TOPRIGHT',parentRow.class:IsShown() and -53 or -32,-18)
-   y=top+parentRow:GetHeight()+4
+   y=top+parentRow:GetHeight()+2
   else
    parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('LEFT',5,0)
    parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('RIGHT',-3,0)
    parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('RIGHT',-32,0)
   end
  end
+ local overflow=y>p.scroll.height
+ local inset=overflow and 17 or 10
+ local width=310-2*inset
+ p.scroll.frame:ClearAllPoints(); p.scroll.frame:SetPoint('TOPLEFT',p,inset,-60)
+ p.scroll.frame:SetWidth(width); p.scroll.child:SetWidth(width); p.scroll.width=width
+ for _,row in ipairs(p.rows) do if row:IsShown() then row:SetWidth(width) end end
+ for _,row in ipairs(p.steps) do if row:IsShown() then row:SetWidth(width-42) end end
+ p.scroll.bar:ClearAllPoints(); p.scroll.bar:SetPoint('TOPRIGHT',p,'TOPRIGHT',-5,-62)
  p.scroll:resize(y,not keep)
- if questSelected then questDetail(questSelected) else detail.questRight.title:SetText(L('暂无任务','No quests')); detail.questRight.body:SetText(''); detail.questRight.level:SetText(''); detail.questRight.summary:Hide(); detail.questRight.share:Disable(); detail.questRight.check:Hide(); detail.questRight.class:Hide(); for _,section in ipairs(detail.questRight.sections) do section.head:Hide(); section.body:Hide() end; detail.questRight.rewardLabel:Hide(); for _,b in ipairs(detail.questRight.locations) do b:Hide() end; detail.questRight.scroll:resize(0,true) end
+ if questSelected then questDetail(questSelected) else detail.questRight.title:SetText(L('暂无任务','No quests')); detail.questRight.body:SetText(''); detail.questRight.level:SetText(''); detail.questRight.summary:Hide(); clear(detail.questRight.rewardBadges or {}); detail.questRight.share:Disable(); detail.questRight.check:Hide(); detail.questRight.class:Hide(); for _,section in ipairs(detail.questRight.sections) do section.head:Hide(); section.body:Hide() end; detail.questRight.rewardLabel:Hide(); for _,b in ipairs(detail.questRight.locations) do b:Hide() end; detail.questRight.scroll:resize(0,true) end
 end
 local function showMap()
  local p=detail.mapPanel; local data=D.DUNGEON_MAPS and D.DUNGEON_MAPS[selectedInstance.name]
