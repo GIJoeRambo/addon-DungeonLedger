@@ -210,7 +210,7 @@ end
 openBoss=function(b)
  if selectedBoss==b then return end
  selectedBoss=b; for _,r in ipairs(bossRows) do local bg=theme and theme.row or {.105,.09,.075,1}; local sel=theme and theme.rowSelected or {.38,.26,.105,.8}; local alpha=sel[4] or 1; D.Resources.PortraitBackground(r.icon,r.data==b and {sel[1]*alpha+bg[1]*(1-alpha),sel[2]*alpha+bg[2]*(1-alpha),sel[3]*alpha+bg[3]*(1-alpha)} or bg); if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
- detail.bossTitle:SetText(D.journal.name(b)); detail.bossIcon:Show(); D.Resources.PortraitBackground(detail.bossIcon,theme and theme.right or C.panel); portrait(detail.bossIcon,b)
+ detail.bossTitle:SetText(D.journal.name(b)); detail.bossIcon:Show(); D.Resources.PortraitBackground(detail.bossIcon,theme and theme.right or C.panel); portrait(detail.bossIcon,b); D.Resources.ShowPortraitModel(detail.bossIcon,b)
  local real=not b.trash and not b.recipeTab
  local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or selectedInstance.name]
  local level=levels and levels[b.name]
