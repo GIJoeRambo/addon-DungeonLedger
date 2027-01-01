@@ -46,7 +46,7 @@ for _, name in ipairs(D.ORDER or {}) do
    n.id=match and match.id or nil
    n.nameCN=localized("zhCN","bosses",b.name) or (match and match.nameCN)
    n.nameTW=localized("zhTW","bosses",b.name) or (match and match.nameTW)
-   n.displayID=b.displayID or (match and match.displayID)
+   n.displayID=b.displayID or (D.STATIC_DISPLAY_IDS and D.STATIC_DISPLAY_IDS[b.npcID]) or (match and match.displayID)
    n.loot={}
    local rates={}
    if match and b.npcID and match.npcID==b.npcID then
