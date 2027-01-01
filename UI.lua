@@ -96,7 +96,23 @@ local function cover(t,instance,wide)
  return true
 end
 local media='Interface\\AddOns\\DungeonLedger\\Media\\'
+local portraitMasks={}
 local function portrait(t,boss)
+ local mask=portraitMasks[t]
+ if boss.customIcon and not boss.trash then
+  if not mask then
+   local parent=t:GetParent()
+   if parent and parent.CreateMaskTexture and t.AddMaskTexture then
+    mask=parent:CreateMaskTexture()
+    mask:SetTexture('Interface\\CharacterFrame\\TempPortraitAlphaMask','CLAMPTOBLACKADDITIVE','CLAMPTOBLACKADDITIVE')
+    mask:SetAllPoints(t)
+    portraitMasks[t]=mask
+   end
+  end
+  if mask and not mask.applied then t:AddMaskTexture(mask); mask.applied=true end
+ elseif mask and mask.applied then
+  t:RemoveMaskTexture(mask); mask.applied=false
+ end
  if boss.trash then image(t,media..'LootBags.tga'); return end
  if boss.customIcon then image(t,boss.customIcon); return end
  image(t,nil,'Interface\\Icons\\INV_Misc_QuestionMark')
