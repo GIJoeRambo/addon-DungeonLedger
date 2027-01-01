@@ -117,7 +117,7 @@ local function reps(r) local t={}; for k,v in pairs(r and r.rep or {}) do t[#t+1
 local function show(f) if f==full then mini:Hide() else full:Hide() end; f:Show(); D.refresh() end
 local function toggle(f) if f:IsShown() then f:Hide() else show(f) end end
 local renderHome,openInstance,openBoss,renderItems
-local cardHeight,cardGap=104,8
+local cardHeight,cardGap=125,8
 local function card(i)
  if cards[i] then return cards[i] end
  local width=(grid.width-3*cardGap)/2
@@ -158,7 +158,7 @@ end
 local function itemRow(i)
  if lootRows[i] then return lootRows[i] end
  local b=CreateFrame('Button',nil,lootPane.child); b:SetSize(lootPane.width-4,42); b:SetPoint('TOPLEFT',2,-(i-1)*44); solid(b,{.105,.09,.075,1}); border(b)
- b.icon=texture(b,'ARTWORK'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,lootPane.width-160); b.name:SetWordWrap(false); b.sub=label(b,lootPane.width-100,-13,12,'',C.muted,92)
+ b.icon=texture(b,'ARTWORK'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,12,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,lootPane.width-100,-13,12,'',C.muted,92)
  local hl=texture(b,'HIGHLIGHT',{.8,.6,.25,.12}); hl:SetAllPoints()
  b:SetScript('OnEnter',function(self) if self.data and GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.data.id); GameTooltip:Show() end end); b:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
  lootRows[i]=b; return b
@@ -167,13 +167,22 @@ renderItems=function(reset)
  clear(lootRows)
  for i,v in ipairs(items) do
   local b=itemRow(i); b.data=v; paint(b.fill,theme and theme.lootRow or {.105,.09,.075,1})
-  local name,quality,icon
+  local name,quality,icon,itemType,itemSubType
   -- Offline data is authoritative; cache enrichment must never abort a row.
   local lookup=GetItemInfo or (C_Item and C_Item.GetItemInfo)
   if type(lookup)=='function' then
-   local ok,n,_,q,_,_,_,_,_,_,ic=pcall(lookup,v.id)
-   if ok then name,quality,icon=n,q,ic end
+   local ok,n,_,q,_,_,it,st,_,_,ic=pcall(lookup,v.id)
+   if ok then name,quality,icon,itemType,itemSubType=n,q,ic,it,st end
   end
+  if not itemSubType or itemSubType=='' then
+   local instant=GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+   if type(instant)=='function' then
+    local ok,_,it,st=pcall(instant,v.id)
+    if ok then itemType,itemSubType=it,st end
+   end
+  end
+  local category=(itemSubType and itemSubType~='' and itemSubType) or (itemType and itemType~='' and itemType) or L('未知','Unknown')
+  b.category:SetText(category)
   local ok=pcall(image,b.icon,icon or v.icon,'Interface\\Icons\\INV_Misc_QuestionMark')
   if not ok then image(b.icon,nil,'Interface\\Icons\\INV_Misc_QuestionMark') end
   b.name:SetText(name or v.name or ('Item '..v.id))
@@ -219,7 +228,7 @@ function D.init()
  detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-59); detail:SetSize(856,530); detail:Hide()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetSize(280,70); local dim=texture(banner,'OVERLAY',{.04,.035,.03,.58}); dim:SetPoint('TOPLEFT',280,0); dim:SetPoint('BOTTOMRIGHT'); detail.title=label(banner,298,-12,21,'',C.gold,530); label(banner,299,-43,12,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),C.white)
  local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
- local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-12,19,'',C.gold,480); detail.desc=label(right,78,-38,12,'',C.muted,480); detail.desc:SetMaxLines(3); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); button(right,488,-76,78,27,L('刷新','Refresh'),function() if selectedBoss then openBoss(selectedBoss) elseif selectedInstance then openInstance(selectedInstance) end end); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
+ local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-12,19,'',C.gold,480); detail.desc=label(right,78,-38,12,'',C.muted,480); detail.desc:SetMaxLines(3); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); button(right,488,-76,78,27,L('刷新','Refresh'),function() if selectedBoss then openBoss(selectedBoss) elseif selectedInstance then openInstance(selectedInstance) end end); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,339,-124,11,L('类别','Category'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
  -- Only the existing mini summary requires a periodic refresh.
