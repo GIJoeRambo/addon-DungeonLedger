@@ -25,4 +25,5 @@ Data\Art.lua
 UI\ThemeData.lua
 Journal.lua
 Data\JournalMaps.lua
+Data\JournalPaths.lua
 UI.lua
