@@ -252,8 +252,77 @@ openBoss=function(b)
 
  local rows,err=D.journal.loot(selectedInstance,b); items=rows or {}; detail.lootStatus:SetText(err and reason() or string.format(L('%d 件物品','%d items'),#items)); renderItems(true)
 end
+local mode='bosses'
+local mapFloor=1
+local function questField(q,k)
+ local loc=D.ContentLocales and D.ContentLocales[GetLocale()]
+ local v=loc and loc.quests and loc.quests[q.id]
+ return type(v)=='table' and v[k] or q[k]
+end
+local function questDetail(q)
+ local p=detail.questRight
+ p.title:SetText(questField(q,'name') or '')
+ local lines={}
+ for _,v in ipairs({{'等级 / 最低等级','Level / required',tostring(q.level or '?')..' / '..tostring(q.requires or '?')},{'阵营','Faction',q.faction},{'任务目标','Objective',questField(q,'objective')},{'接取地点','Pickup',questField(q,'pickup')},{'交付地点','Turn in',questField(q,'turnin')},{'备注','Notes',questField(q,'note')},{'奖励','Rewards',questField(q,'rewards')}}) do
+  if v[3] and v[3]~='' then lines[#lines+1]='|cffffd080'..L(v[1],v[2])..'|r\n'..tostring(v[3]) end
+ end
+ p.body:SetText(table.concat(lines,'\n\n'))
+ local y=math.max(40,p.body:GetStringHeight()+16)
+ clear(p.rewards)
+ for i,v in ipairs(q.rewardItems or {}) do
+  local row=p.rewards[i]
+  if not row then row=button(p.scroll.child,8,0,510,32,'',function() end); row.txt=label(row,8,-7,13,'',C.white,490); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.itemID); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.rewards[i]=row end
+  row.itemID=v[1]; row:ClearAllPoints(); row:SetPoint('TOPLEFT',8,-y); row.txt:SetText((GetItemInfo and GetItemInfo(v[1])) or v[2] or tostring(v[1])); row:Show(); y=y+36
+ end
+ p.scroll:resize(y,true)
+end
+local function showQuests()
+ local p=detail.questLeft; clear(p.rows); clear(detail.questRight.rewards)
+ detail.questRight.title:SetText(L('选择任务','Select a quest')); detail.questRight.body:SetText(''); detail.questRight.scroll:resize(0,true)
+ local qs=selectedInstance.quests or {}
+ p.status:SetText(#qs..L(' 个任务',' quests'))
+ for i,q in ipairs(qs) do
+  local row=p.rows[i]
+  if not row then row=button(p.scroll.child,2,0,224,42,'',function() end); row.txt=label(row,8,-7,13,'',C.gold,208); row:SetScript('OnClick',function(self) questDetail(self.quest) end); p.rows[i]=row end
+  row.quest=q; row:ClearAllPoints(); row:SetPoint('TOPLEFT',2,-(i-1)*44); row.txt:SetText('['..tostring(q.level or '?')..'] '..(questField(q,'name') or '')); row:Show()
+ end
+ p.scroll:resize(#qs*44,true); if qs[1] then questDetail(qs[1]) end
+end
+local function showMap()
+ local p=detail.mapPanel; local data=D.DUNGEON_MAPS and D.DUNGEON_MAPS[selectedInstance.name]
+ local floors=data and data.floors or {}; clear(p.markers); p.art:Hide()
+ mapFloor=math.max(1,math.min(mapFloor,#floors)); local f=floors[mapFloor]
+ p.status:SetText(f and (L('楼层 ','Floor ')..mapFloor..' / '..#floors..(f.label and '  '..f.label or '')) or L('暂无地图资源','No map available'))
+ if not f then return end
+ local asset=f.texture
+ if not asset and f.tiles then
+  local base=f.tiles:match('([^\\]+)_$')
+  if base then asset=media..'Maps\\'..base..'.blp' end
+ end
+ if not asset then return end
+ p.art:SetTexture(asset); p.art:SetTexCoord(0,f.texRight or (f.texture and 1 or 1002/1024),0,f.texBottom or 668/1024); p.art:Show()
+ local n=0
+ for _,m in ipairs(data.bosses or {}) do
+  if (m.floor or 1)==mapFloor and m.x and m.y then
+   local boss
+   for _,v in ipairs(selectedInstance.bosses) do if v.name==m.name then boss=v; break end end
+   if boss then
+    n=n+1; local row=p.markers[n]
+    if not row then row=CreateFrame('Button',nil,p.holder); row:SetSize(28,28); row.icon=texture(row,'ARTWORK'); row.icon:SetAllPoints(); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
+    row.boss=boss; portrait(row.icon,boss); row:ClearAllPoints(); row:SetPoint('CENTER',p.holder,'TOPLEFT',m.x*570,-m.y*380); row:Show()
+   end
+  end
+ end
+end
+local function switchMode(nextMode)
+ mode=nextMode
+ detail.left:SetShown(mode=='bosses'); detail.right:SetShown(mode=='bosses')
+ detail.questLeft:SetShown(mode=='quests'); detail.questRight:SetShown(mode=='quests'); detail.mapPanel:SetShown(mode=='map')
+ for k,b in pairs(detail.tabs) do paint(b.fill,k==mode and {.38,.26,.105,1} or {.15,.115,.075,1}) end
+ if mode=='quests' then showQuests() elseif mode=='map' then showMap() elseif selectedBoss then renderItems(false) end
+end
 openInstance=function(d)
- selectedInstance=d; selectedBoss=nil; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
+ selectedInstance=d; selectedBoss=nil; mapFloor=1; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
  paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); clear(lootHeaders); items={}; lootPane:resize(0,true)
  detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(''); detail.bossIcon:Hide()
@@ -266,7 +335,7 @@ openInstance=function(d)
   if b.rare then r.dragon:SetVertexColor(1,1,1) else r.dragon:SetVertexColor(1,.76,.32) end
   r.rare:SetText(b.rare and L('稀有','Rare') or '')
   r:Show() end
- bossPane:resize(#encounters*66,true); if encounters[1] then openBoss(encounters[1]) end
+ bossPane:resize(#encounters*66,true); switchMode('bosses'); if encounters[1] then openBoss(encounters[1]) end
 end
 function D.update()
  if not full then return end
@@ -278,10 +347,10 @@ function D.itemCache(id,success)
  requestedItems[id]=nil
  if success==false then return end
  itemInfoCache[id]=nil
- if not (full and full:IsShown() and detail:IsShown() and selectedBoss and visibleItems[id]) or redrawPending then return end
+ if not (full and full:IsShown() and detail:IsShown() and mode=='bosses' and selectedBoss and visibleItems[id]) or redrawPending then return end
  local function redraw()
   redrawPending=false
-  if full and full:IsShown() and detail:IsShown() and selectedBoss then renderItems(false) end
+  if full and full:IsShown() and detail:IsShown() and mode=='bosses' and selectedBoss then renderItems(false) end
  end
  if C_Timer and type(C_Timer.After)=='function' then redrawPending=true; C_Timer.After(.25,redraw) else redraw() end
 end
@@ -300,6 +369,14 @@ function D.init()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetPoint('BOTTOMRIGHT',-1,1); local dim=texture(banner,'ARTWORK',{.025,.02,.015,.48}); dim:SetAllPoints(detail.hero); detail.title=label(banner,20,-10,24,'',{1,.87,.55},800); local subtitle=label(banner,21,-43,13,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),{1,1,1},800); for _,fs in ipairs({detail.title,subtitle}) do local font,size=fs:GetFont(); if font then fs:SetFont(font,size,'OUTLINE') end; fs:SetShadowColor(0,0,0,1); fs:SetShadowOffset(1,-1) end
  local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
  local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-27,19,'',C.gold,480); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,339,-124,11,L('类别','Category'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
+ detail.title:SetWidth(490); detail.tabs={}
+ detail.tabs.map=button(banner,518,-22,96,30,L('地图','Map'),function() switchMode('map') end)
+ detail.tabs.bosses=button(banner,622,-22,96,30,L('首领','Bosses'),function() switchMode('bosses') end)
+ detail.tabs.quests=button(banner,726,-22,96,30,L('任务','Quests'),function() switchMode('quests') end)
+ local ql=panel(detail,0,-80,252,442); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,5,-55,242,380); ql:Hide()
+ local qr=panel(detail,262,-80,580,442); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,7,-50,565,382); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,530); qr.body:SetWordWrap(true); qr:Hide()
+ local mp=panel(detail,0,-80,842,442); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
+ mp.holder=CreateFrame('Frame',nil,mp); mp.holder:SetSize(570,380); mp.holder:SetPoint('TOPLEFT',136,-46); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
  -- Only the existing mini summary requires a periodic refresh.
