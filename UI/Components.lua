@@ -75,7 +75,7 @@ local function scroll(parent,x,y,w,h)
  return obj
 end
 local function image(t,asset,fallback)
- t:SetTexture(asset or fallback or 'Interface\\Icons\\INV_Misc_Book_09'); t:SetTexCoord(0,1,0,1)
+ D.Resources.Image(t,asset,fallback)
 end
 local function questBevel(f,edgeSize)
  for _,e in ipairs(f.baseEdges or {}) do e:Hide() end
@@ -186,7 +186,7 @@ local function questFont(t,size)
  t:SetShadowOffset(0,0)
 end
 local function checkTexture(parent)
- local t=texture(parent,'OVERLAY'); t:SetTexture('Interface\\Buttons\\UI-CheckBox-Check'); t:SetVertexColor(.3,1,.25); t:SetSize(22,22); return t
+ local t=texture(parent,'OVERLAY'); t:SetTexture(D.Resources.Texture('check')); t:SetVertexColor(.3,1,.25); t:SetSize(22,22); return t
 end
  local function windowControl(parent,x,kind,action)
   local b=CreateFrame('Button',nil,parent)
@@ -276,9 +276,9 @@ local function modeTab(parent,x,txt,kind,theme)
  b.bevelBottom=texture(b,'ARTWORK',{.025,.018,.01,1}); b.bevelBottom:SetPoint('BOTTOMLEFT',2,1); b.bevelBottom:SetPoint('BOTTOMRIGHT',-2,1); b.bevelBottom:SetHeight(3)
  local sheen=texture(b,'ARTWORK',{1,.83,.52,.09}); sheen:SetPoint('TOPLEFT',2,-3); sheen:SetPoint('TOPRIGHT',-2,-3); sheen:SetHeight(12)
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(24,24); b.icon:SetPoint('LEFT',5,0)
- if kind=='map' then b.icon:SetTexture('Interface\\Icons\\Ability_Spy'); b.icon:SetTexCoord(.07,.93,.07,.93)
- elseif kind=='bosses' then b.icon:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_8')
- else b.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon'); if b.icon.SetAtlas then pcall(b.icon.SetAtlas,b.icon,'QuestNormal',false) end end
+ if kind=='map' then b.icon:SetTexture(D.Resources.Texture('map')); b.icon:SetTexCoord(.07,.93,.07,.93)
+ elseif kind=='bosses' then b.icon:SetTexture(D.Resources.Texture('skull'))
+ else b.icon:SetTexture(D.Resources.Texture('quest')); if b.icon.SetAtlas then pcall(b.icon.SetAtlas,b.icon,'QuestNormal',false) end end
  b.caption=label(b,0,0,13,txt,C.gold); b.caption:ClearAllPoints(); b.caption:SetPoint('CENTER',10,0); b.caption:SetShadowColor(0,0,0,1); b.caption:SetShadowOffset(1,-1)
  local hl=texture(b,'HIGHLIGHT',{1,.76,.32,.16}); hl:SetAllPoints()
  b:SetScript('OnEnter',function(self) self.rim:SetAlpha(1); self.glow:SetAlpha(self.active and .85 or .35); self.bevelTop:SetAlpha(.9) end)
@@ -331,8 +331,8 @@ function UI.bossCard(parent,width,height,onClick)
  local b=UI.Card(parent,width,height,{hover=false})
  b.sel=b.cardInner('ARTWORK',{.38,.26,.105,.8},1); b.sel:Hide()
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-27,13,'',C.white,width-76); b.name:SetWordWrap(false)
- b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
- b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
+ b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(D.Resources.Texture('dragon'))
+ b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(D.Resources.Texture('levelBadge'))
  b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
  b.rare=label(b,width-40,-27,12,'',C.gold,34)
  local hl=b.cardInner('HIGHLIGHT',{.9,.7,.3,.14}); b:SetScript('OnClick',onClick); return b
@@ -354,7 +354,7 @@ end
 function UI.questCard(parent)
  local row
    row=UI.Card(parent,277,54); row:SetPoint('TOPLEFT',0,0)
-   row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(media..'QuestChain.tga'); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
+   row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(D.Resources.Texture('questChain')); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture(D.Resources.Texture('quest'))
    row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,34,-29,13,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-32,0); questFont(row.txt,13); questFont(row.sub,13)
  return row
 end
@@ -386,12 +386,12 @@ function UI.icon(parent,size,asset,layer)
 end
 
 function UI.detailPortrait(parent,target)
- target.bossIcon=texture(parent,'ARTWORK'); target.bossIcon:SetSize(60,60); target.bossIcon:SetPoint('TOPLEFT',16,-10); target.bossDragon=texture(parent,'OVERLAY'); target.bossDragon:SetSize(77,77); target.bossDragon:SetPoint('CENTER',target.bossIcon); target.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); target.bossBadge=parent:CreateTexture(nil,'OVERLAY',nil,6); target.bossBadge:SetSize(30,30); target.bossBadge:SetPoint('CENTER',target.bossIcon,'BOTTOMLEFT',9,5); target.bossBadge:SetTexture(media..'BossLevelBadge.tga'); target.bossLevel=parent:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); target.bossLevel:SetPoint('CENTER',target.bossBadge); target.bossLevel:SetTextColor(1,1,1); 
+ target.bossIcon=texture(parent,'ARTWORK'); target.bossIcon:SetSize(60,60); target.bossIcon:SetPoint('TOPLEFT',16,-10); target.bossDragon=texture(parent,'OVERLAY'); target.bossDragon:SetSize(77,77); target.bossDragon:SetPoint('CENTER',target.bossIcon); target.bossDragon:SetTexture(D.Resources.Texture('dragon')); target.bossBadge=parent:CreateTexture(nil,'OVERLAY',nil,6); target.bossBadge:SetSize(30,30); target.bossBadge:SetPoint('CENTER',target.bossIcon,'BOTTOMLEFT',9,5); target.bossBadge:SetTexture(D.Resources.Texture('levelBadge')); target.bossLevel=parent:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); target.bossLevel:SetPoint('CENTER',target.bossBadge); target.bossLevel:SetTextColor(1,1,1); 
 end
 
 function UI.mapMarker(parent)
  local row
- row=CreateFrame('Button',nil,parent); row:SetSize(30,30); row.icon=texture(row,'ARTWORK'); row.icon:SetAllPoints(); row.dragon=texture(row,'OVERLAY'); row.dragon:SetSize(46.5,46.5); row.dragon:SetPoint('CENTER'); row.dragon:SetTexture('Interface\\Minimap\\MiniMap-TrackingBorder'); row.dragon:SetTexCoord(0,.6,0,.6); 
+ row=CreateFrame('Button',nil,parent); row:SetSize(30,30); row.icon=texture(row,'ARTWORK'); row.icon:SetAllPoints(); row.dragon=texture(row,'OVERLAY'); row.dragon:SetSize(46.5,46.5); row.dragon:SetPoint('CENTER'); row.dragon:SetTexture(D.Resources.Texture('trackingBorder')); row.dragon:SetTexCoord(0,.6,0,.6); 
  return row
 end
 
@@ -401,7 +401,7 @@ function UI.locationButton(parent)
 end
 
 function UI.minimapButton(parent)
- local b=CreateFrame('Button',nil,parent); b:SetSize(30,30); b:SetPoint('BOTTOMLEFT',-5,0); b:SetNormalTexture('Interface\\Icons\\INV_Misc_Book_09'); b:RegisterForClicks('LeftButtonUp','RightButtonUp'); 
+ local b=CreateFrame('Button',nil,parent); b:SetSize(30,30); b:SetPoint('BOTTOMLEFT',-5,0); b:SetNormalTexture(D.Resources.Texture('book')); b:RegisterForClicks('LeftButtonUp','RightButtonUp'); 
  return b
 end
 

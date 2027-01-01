@@ -1,3 +1,7 @@
+## Resource service foundation
+
+- Centralize texture resolution, item icons, portrait and cover selection, map assets and texture fallback. Preserve bundled art and existing visual layout pending client validation.
+
 ## Native minimap pilot
 
 - Ragefire Chasm uses native client texture IDs, matching Routes 1.8.3 route and boss coordinates. Other pages retain existing art. In-game verification pending.

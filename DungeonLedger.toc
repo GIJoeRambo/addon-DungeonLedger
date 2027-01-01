@@ -27,6 +27,8 @@ Localization\Service.lua
 Journal.lua
 Data\JournalMaps.lua
 Data\JournalPaths.lua
+Resources\Core.lua
+Resources\Assets.lua
 UI\Components.lua
 Map\NativeData.lua
 Map\Renderer.lua

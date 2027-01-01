@@ -43,23 +43,12 @@ local journalCovers = {
  barrowdeeps='BarrowDeepsHome.blp', hyjalsummit='HyjalSummitHome.blp', onyxia='OnyxiasLairHome.blp',
 }
 local function cover(t,instance,wide)
- local file=journalCovers[instance.key]
- local aliases={deadmines='The Deadmines',stockade='The Stockade',stratholme='Stratholme: Living'}
- local artName=aliases[instance.key] or instance.name
- local art=D.DUNGEON_HOME_ART and D.DUNGEON_HOME_ART[artName]
- local coords=D.DUNGEON_HOME_TEXCOORD and D.DUNGEON_HOME_TEXCOORD[artName]
- if file then
-  t:SetTexture(nil)
-  local loaded=t:SetTexture('Interface\\AddOns\\DungeonLedger\\Media\\'..file)
-  if loaded~=false and t:GetTexture() then
-   t:SetTexCoord(.03,.97,wide and .425 or .27,wide and .575 or .73)
-   return true
-  end
+ local primary,asset,coords=D.Resources.Cover(instance,journalCovers[instance.key])
+ if primary and D.Resources.Apply(t,primary) then
+  t:SetTexCoord(.03,.97,wide and .425 or .27,wide and .575 or .73)
+  return true
  end
- local asset=art or instance.cover
- if not asset and instance.raid then asset='Interface\\AddOns\\DungeonLedger\\Media\\RaidSkullIcon.tga' end
- if type(asset)=='string' then asset=asset:gsub('ForeverDungeonJournal','DungeonLedger') end
- image(t,asset,'Interface\\Icons\\INV_Misc_Book_09')
+ image(t,asset,D.Resources.Texture('book'))
  if coords then
   local l,r,top,bottom=unpack(coords); local mid=(top+bottom)/2; local half=(bottom-top)*(wide and .10 or .34)
   t:SetTexCoord(l,r,mid-half,mid+half)
@@ -75,7 +64,7 @@ local function portrait(t,boss)
    local parent=t:GetParent()
    if parent and parent.CreateMaskTexture and t.AddMaskTexture then
     mask=parent:CreateMaskTexture()
-    mask:SetTexture('Interface\\CharacterFrame\\TempPortraitAlphaMask','CLAMPTOBLACKADDITIVE','CLAMPTOBLACKADDITIVE')
+    mask:SetTexture(D.Resources.Texture('portraitMask'),'CLAMPTOBLACKADDITIVE','CLAMPTOBLACKADDITIVE')
     mask:SetAllPoints(t)
     portraitMasks[t]=mask
    end
@@ -84,11 +73,7 @@ local function portrait(t,boss)
  elseif mask and mask.applied then
   t:RemoveMaskTexture(mask); mask.applied=false
  end
- if boss.trash then image(t,media..'LootBags.tga'); return end
- if boss.customIcon then image(t,boss.customIcon); return end
- image(t,nil,'Interface\\Icons\\INV_Misc_QuestionMark')
- local file=D.portraits[boss.displayID or 0]
- if file then image(t,'Interface\\AddOns\\DungeonLedger\\Media\\'..file:gsub('/','\\')) end
+ image(t,D.Resources.Portrait(boss),D.Resources.Texture('unknown'))
 end
 local function instanceLevels(instance)
  local levels=tostring(instance.minLevel)
@@ -209,8 +194,8 @@ renderItems=function(reset)
    end)
   end
   b.category:SetText(category)
-  local ok=pcall(image,b.icon,icon or v.icon,'Interface\\Icons\\INV_Misc_QuestionMark')
-  if not ok then image(b.icon,nil,'Interface\\Icons\\INV_Misc_QuestionMark') end
+  local ok=pcall(image,b.icon,icon or v.icon,D.Resources.Texture('unknown'))
+  if not ok then image(b.icon,nil,D.Resources.Texture('unknown')) end
   b.name:SetText(name or v.name or ('Item '..v.id))
   local color=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or v.quality or 1]
   if color then b.name:SetTextColor(color.r,color.g,color.b) else tint(b.name,C.white) end
@@ -253,7 +238,7 @@ end
 local function classIcon(t,q)
  local c=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[playerClass]
  t:SetShown(q.classOnly~=nil and c~=nil)
- if c then t:SetTexture('Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES'); t:SetTexCoord(unpack(c)) end
+ if c then t:SetTexture(D.Resources.Texture('classes')); t:SetTexCoord(unpack(c)) end
 end
 local function questDone(q)
  local id=tonumber(q.id)
@@ -358,7 +343,7 @@ local function questDetail(q)
   end
   row.itemID=v[1]; if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID,v[1]) end; local name,_,quality,_,_,_,_,_,_,icon
   if GetItemInfo then name,_,quality,_,_,_,_,_,_,icon=GetItemInfo(v[1]) end
-  image(row.icon,icon or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(v[1])) or (GetItemIcon and GetItemIcon(v[1])),'Interface\\Icons\\INV_Misc_QuestionMark')
+  image(row.icon,D.Resources.Icon(v[1],icon),D.Resources.Texture('unknown'))
   row.icon:SetTexCoord(.08,.92,.08,.92)
   local color=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or v[3] or 1]
   if color then row.txt:SetTextColor(color.r,color.g,color.b) else tint(row.txt,C.white) end
@@ -454,11 +439,7 @@ local function showMap()
  if not nativeShown then
   data=legacy; f=data and data.floors[mapFloor]
   if not f then return end
-  local asset=f.texture
-  if not asset and f.tiles then
-   local base=f.tiles:match('([^\\]+)_$')
-   if base then asset=media..'Maps\\'..base..'.blp' end
-  end
+  local asset=D.Resources.Map(f)
   if not asset then return end
   p.art:SetTexture(asset); p.art:SetTexCoord(0,f.texRight or (f.texture and 1 or 1002/1024),0,f.texBottom or 668/1024); p.art:Show()
  end
@@ -544,7 +525,7 @@ function D.itemCache(id,success)
 end
 function D.init()
  full=frame(866,593,'full'); mini=frame(300,260,'mini')
- local header=panel(full,12,-12,842,43); local logo=texture(header,'ARTWORK'); logo:SetSize(30,30); logo:SetPoint('LEFT',9,0); image(logo,'Interface\\AddOns\\DungeonLedger\\Media\\ForeverIcon.tga'); label(header,48,-10,19,'DungeonLedger',C.gold)
+ local header=panel(full,12,-12,842,43); local logo=texture(header,'ARTWORK'); logo:SetSize(30,30); logo:SetPoint('LEFT',9,0); image(logo,D.Resources.Texture('logo')); label(header,48,-10,19,'DungeonLedger',C.gold)
  full.back=button(header,244,-7,62,28,L('返回','Back'),function() renderHome(false,false) end); full.back:Hide(); full.crumb=label(header,320,-12,15,L('地下城','Dungeons'),C.muted,226); full.crumb:SetJustifyH('CENTER')
  windowControl(header,-39,'Minimize',function() show(mini) end)
  windowControl(header,-7,'Close',function() full:Hide() end)
@@ -562,7 +543,7 @@ function D.init()
  detail.tabs.map=modeTab(banner,518,L('地图','Map'),'map'); detail.tabs.map:SetScript('OnClick',function() switchMode('map') end)
  detail.tabs.bosses=modeTab(banner,622,L('首领','Bosses'),'bosses'); detail.tabs.bosses:SetScript('OnClick',function() switchMode('bosses') end)
  detail.tabs.quests=modeTab(banner,726,L('任务','Quests'),'quests'); detail.tabs.quests:SetScript('OnClick',function() switchMode('quests') end)
- local ql=panel(detail,0,-80,310,437); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,367); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,10); UI.inset(b.fill,3); local t=UI.icon(b,31,media..side..'.tga'); t:SetPoint('CENTER'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
+ local ql=panel(detail,0,-80,310,437); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,367); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,10); UI.inset(b.fill,3); local t=UI.icon(b,31,D.Resources.Texture(side)); t:SetPoint('CENTER'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
  local qr=panel(detail,320,-80,522,437); questBevel(qr,12); UI.inset(qr.fill,4); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-60,498,365); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPRIGHT',-12,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(22,22); qr.class:SetPoint('TOPLEFT',210,-29); qr.level=label(qr,16,-33,12,'',ink); questFont(qr.level,12); qr.share=button(qr,382,-10,90,26,L('共享','Share'),function() end); questBevel(qr.share,10); UI.inset(qr.share.fill,3); qr.share:SetScript('OnClick',function(self) local index=shareIndex(self.quest); if not index then return end; if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(self.quest.id) elseif SelectQuestLogEntry then SelectQuestLogEntry(index) else return end; if QuestLogPushQuest then QuestLogPushQuest() end end); local line=texture(qr,'ARTWORK',{.38,.24,.12,.32}); line:SetPoint('TOPLEFT',12,-53); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,17,'',C.gold); tint(qr.rewardLabel,{.94,.75,.29}); qr.rewardLabel:SetShadowColor(.27,.15,.04,1); qr.rewardLabel:SetShadowOffset(1,-1); qr.summary=label(qr.scroll.child,8,0,14,'',ink,466); questFont(qr.summary,14); qr.sections={}; for i=1,3 do local head=label(qr.scroll.child,8,0,14,'',{.52,.33,.11}); local body=label(qr.scroll.child,8,0,14,'',ink,466); body:SetWordWrap(true); questFont(head,14); questFont(body,14); qr.sections[i]={head=head,body=body} end; qr.locations={}; for i=1,2 do local b=UI.locationButton(qr.scroll.child); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(350); local rewardEvents=CreateFrame('Frame'); rewardEvents:RegisterEvent('GET_ITEM_INFO_RECEIVED'); rewardEvents:SetScript('OnEvent',function(_,_,id,ok) if ok and qr:IsVisible() then for _,row in ipairs(qr.rewards) do if row:IsShown() and row.itemID==id then updateReward(row) end end end end); qr:Hide()
  local mp=panel(detail,0,-80,842,437); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
  mp.holder=UI.container(mp,136,-46,570,380); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
