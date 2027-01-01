@@ -28,13 +28,16 @@ end
 local function panel(parent,x,y,w,h)
  local f=CreateFrame('Frame',nil,parent); f:SetPoint('TOPLEFT',x,y); f:SetSize(w,h); solid(f,C.panel); f.baseEdges=border(f); return f
 end
+function UI.windowBorder(f)
+ if BackdropTemplateMixin then
+  local edge=CreateFrame('Frame',nil,f,'BackdropTemplate'); edge:SetPoint('TOPLEFT',-7,7); edge:SetPoint('BOTTOMRIGHT',7,-7); edge:SetBackdrop({edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',edgeSize=24}); edge:SetBackdropBorderColor(.82,.69,.46,1)
+ else border(f,C.gold) end
+end
 local function frame(w,h,key)
  local f=CreateFrame('Frame',nil,UIParent); f:SetSize(w,h); f:SetPoint(key=='mini' and 'TOPRIGHT' or 'CENTER',key=='mini' and -180 or 0,key=='mini' and -170 or 0); f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag('LeftButton'); f:SetFrameStrata('DIALOG')
  local bg=solid(f,{.052,.045,.04,.98}); local p=D.db.ui[key]; if p then f:ClearAllPoints(); f:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  if key=='full' then local scale=math.min(1,(UIParent:GetWidth()-30)/w,(UIParent:GetHeight()-30)/h); if scale>0 then f:SetScale(scale) end end
- if BackdropTemplateMixin then
-  local edge=CreateFrame('Frame',nil,f,'BackdropTemplate'); edge:SetPoint('TOPLEFT',-7,7); edge:SetPoint('BOTTOMRIGHT',7,-7); edge:SetBackdrop({edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',edgeSize=24}); edge:SetBackdropBorderColor(.82,.69,.46,1)
- else border(f,C.gold) end
+ UI.windowBorder(f)
  f:SetScript('OnDragStart',function(self) if not D.db.ui.lock then self:StartMoving() end end); f:SetScript('OnDragStop',function(self) self:StopMovingOrSizing(); local a,_,b,x,y=self:GetPoint(); D.db.ui[key]={a,b,x,y} end); f:Hide(); return f
 end
 local function scroll(parent,x,y,w,h)

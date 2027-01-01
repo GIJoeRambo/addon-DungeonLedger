@@ -1,3 +1,7 @@
+## Refine encounter model viewer
+
+- Restore native 3D detail portrait; share main window border; use boss name as title; add vertical model panning when supported.
+
 ## Encounter model viewer
 
 - Clicking an encounter opens a reusable native full-body model side panel. Restore the detail portrait to native 2D; hide viewer on navigation and window close. Client camera behavior requires validation.

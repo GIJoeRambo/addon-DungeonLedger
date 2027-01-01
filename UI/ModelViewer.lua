@@ -13,11 +13,11 @@ local function place()
  local roomL=left*scale-8
  local side=roomR>=300*scale or roomR>=roomL
  local room=side and roomR or roomL
- f:SetWidth(math.max(120,math.min(300,room/scale-6)))
+ f:SetWidth(math.max(120,math.min(300,room/scale-24)))
  f:SetHeight(owner:GetHeight())
  f:ClearAllPoints()
- if side then f:SetPoint("TOPLEFT",owner,"TOPRIGHT",6,0)
- else f:SetPoint("TOPRIGHT",owner,"TOPLEFT",-6,0) end
+ if side then f:SetPoint("TOPLEFT",owner,"TOPRIGHT",16,0)
+ else f:SetPoint("TOPRIGHT",owner,"TOPLEFT",-16,0) end
 end
 function V.Hide()
  if not f then return end
@@ -28,15 +28,14 @@ local function create(parent)
  f=CreateFrame("Frame",nil,parent)
  f:SetSize(300,parent:GetHeight()); f:SetClampedToScreen(true)
  f:SetFrameLevel(parent:GetFrameLevel()+10); f:EnableMouse(true)
- UI.solid(f,{.052,.045,.04,1}); UI.border(f)
- UI.label(f,12,-12,16,L("首领模型","Encounter model"),UI.colors.gold)
+ UI.solid(f,{.052,.045,.04,.98}); UI.windowBorder(f)
  local close=UI.button(f,0,0,26,26,"X",V.Hide)
  close:ClearAllPoints(); close:SetPoint("TOPRIGHT",-7,-7)
- f.name=UI.label(f,12,-44,15,"",UI.colors.gold)
- f.name:SetPoint("RIGHT",f,"RIGHT",-12,0)
- f.level=UI.label(f,12,-68,12,"",UI.colors.muted)
+ f.name=UI.label(f,12,-12,16,"",UI.colors.gold)
+ f.name:SetPoint("RIGHT",f,"RIGHT",-40,0)
+ f.level=UI.label(f,12,-38,12,"",UI.colors.muted)
  local viewport=CreateFrame("Frame",nil,f)
- viewport:SetPoint("TOPLEFT",8,-92); viewport:SetPoint("BOTTOMRIGHT",-8,45)
+ viewport:SetPoint("TOPLEFT",8,-62); viewport:SetPoint("BOTTOMRIGHT",-8,45)
  UI.solid(viewport,{.018,.016,.014,1}); UI.border(viewport)
  f.status=viewport:CreateFontString(nil,"OVERLAY","GameFontNormal")
  f.status:SetPoint("LEFT",12,0); f.status:SetPoint("RIGHT",-12,0)
@@ -46,11 +45,16 @@ local function create(parent)
   model=m; model:SetAllPoints(viewport); model:EnableMouse(true); model:EnableMouseWheel(true)
   model:SetScript("OnMouseDown",function(self,button)
    if button~="LeftButton" or not self.SetFacing then return end
-   self.dragX=GetCursorPosition(); self.dragFacing=self.facing or 0
+   self.dragX,self.dragY=GetCursorPosition(); self.dragFacing=self.facing or 0; self.dragZ=self.panZ or 0
    self:SetScript("OnUpdate",function(s)
-    local x=GetCursorPosition()
+    local x,y=GetCursorPosition()
     s.facing=s.dragFacing+(x-s.dragX)*.008
     s:SetFacing(s.facing)
+    if s.SetPosition then
+     local z=math.max(-3,math.min(3,s.dragZ+(y-s.dragY)/s:GetEffectiveScale()*.006))
+     local ok=pcall(s.SetPosition,s,0,0,z)
+     if ok then s.panZ=z end
+    end
    end)
   end)
   local function stop(self) self:SetScript("OnUpdate",nil); self.dragX=nil end
@@ -62,7 +66,7 @@ local function create(parent)
    self:SetModelScale(self.zoom)
   end)
  end
- local hint=UI.label(f,0,0,11,L("拖动旋转 · 滚轮缩放","Drag to rotate · Scroll to zoom"),UI.colors.muted)
+ local hint=UI.label(f,0,0,11,L("拖动旋转/移动 · 滚轮缩放","Drag to rotate/pan · Scroll to zoom"),UI.colors.muted)
  hint:ClearAllPoints(); hint:SetPoint("BOTTOM",0,14)
  f:SetScript("OnHide",function()
   if model then model:SetScript("OnUpdate",nil); model:Hide(); pcall(model.ClearModel,model) end
@@ -90,7 +94,8 @@ function V.Show(parent,boss,level)
    if model.SetPortraitZoom then model:SetPortraitZoom(0) end
    if model.SetModelScale then model:SetModelScale(1) end
    if model.SetFacing then model:SetFacing(0) end
-   model.facing=0; model.zoom=1
+   if model.SetPosition then pcall(model.SetPosition,model,0,0,0) end
+   model.facing=0; model.zoom=1; model.panZ=0
    return true
   end)
   if ok and loaded then f.status:Hide(); model:Show() end
