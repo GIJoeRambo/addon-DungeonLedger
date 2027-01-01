@@ -652,15 +652,35 @@ function D.init()
  full.back=button(header,244,-7,62,28,L('返回','Back'),function() renderHome(false,false) end); full.back:Hide(); full.crumb=label(header,320,-12,15,L('地下城','Dungeons'),C.muted,226); full.crumb:SetJustifyH('CENTER')
  local function windowControl(parent,x,kind,action)
   local b=CreateFrame('Button',nil,parent)
-  b:SetSize(32,32); b:SetPoint('TOPLEFT',x,-5)
-  local base='Interface\\Buttons\\UI-Panel-'..kind..'Button-'
-  b:SetNormalTexture(base..'Up'); b:SetPushedTexture(base..'Down')
-  b:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight','ADD')
+  b:SetSize(28,28); b:SetPoint('RIGHT',parent,'RIGHT',x,0)
+  local bg=solid(b,{.15,.115,.075,1})
+  bg:ClearAllPoints(); bg:SetPoint('TOPLEFT',2,-2); bg:SetPoint('BOTTOMRIGHT',-2,2)
+  b.baseEdges=border(b); questBevel(b,10)
+  local glyph={}
+  local function pixel(x,y,w,h)
+   local t=texture(b,'ARTWORK',{.92,.76,.40,1})
+   t:SetSize(w,h); t:SetPoint('CENTER',b,'CENTER',x,y); glyph[#glyph+1]=t
+  end
+  if kind=='Close' then
+   for i=-5,5 do pixel(i,i,2,2); if i~=0 then pixel(i,-i,2,2) end end
+  else pixel(0,0,12,2) end
+  local function style(hover,down)
+   local c=hover and (kind=='Close' and {.42,.12,.09,1} or {.30,.22,.10,1}) or {.15,.115,.075,1}
+   paint(bg,c)
+   if b.questRim then
+    if hover then b.questRim:SetBackdropBorderColor(1,.75,.40,1) else b.questRim:SetBackdropBorderColor(.67,.49,.27,1) end
+   end
+   for _,t in ipairs(glyph) do t:SetAlpha(down and .65 or 1) end
+  end
+  b:SetScript('OnEnter',function() style(true,false) end)
+  b:SetScript('OnLeave',function() style(false,false) end)
+  b:SetScript('OnMouseDown',function() style(true,true) end)
+  b:SetScript('OnMouseUp',function(self) style(self:IsMouseOver(),false) end)
   b:SetScript('OnClick',action)
   return b
  end
- windowControl(header,774,'Minimize',function() show(mini) end)
- windowControl(header,808,'Close',function() full:Hide() end)
+ windowControl(header,-39,'Minimize',function() show(mini) end)
+ windowControl(header,-7,'Close',function() full:Hide() end)
  home=CreateFrame('Frame',nil,full); home:SetPoint('TOPLEFT',12,-64); home:SetSize(842,517)
  button(home,4,0,96,28,L('地下城','Dungeons'),function() raid=false; catalogue={}; renderHome(true,true) end); button(home,106,0,96,28,L('团队副本','Raids'),function() raid=true; catalogue={}; renderHome(true,true) end)
  home.search=CreateFrame('EditBox',nil,home,'InputBoxTemplate'); home.search:SetSize(216,26); home.search:SetPoint('TOPLEFT',280,-1); home.search:SetAutoFocus(false); home.search:SetMaxLetters(80); home.search:SetScript('OnEscapePressed',function(self) self:ClearFocus() end); home.search:SetScript('OnTextChanged',function() if grid and home:IsShown() then renderHome(true,false) end end)
