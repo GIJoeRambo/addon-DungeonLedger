@@ -650,7 +650,17 @@ function D.init()
  full=frame(866,593,'full'); mini=frame(300,260,'mini')
  local header=panel(full,12,-12,842,43); local logo=texture(header,'ARTWORK'); logo:SetSize(30,30); logo:SetPoint('LEFT',9,0); image(logo,'Interface\\AddOns\\DungeonLedger\\Media\\ForeverIcon.tga'); label(header,48,-10,19,'DungeonLedger',C.gold)
  full.back=button(header,244,-7,62,28,L('返回','Back'),function() renderHome(false,false) end); full.back:Hide(); full.crumb=label(header,320,-12,15,L('地下城','Dungeons'),C.muted,226); full.crumb:SetJustifyH('CENTER')
- button(header,778,-7,28,28,'−',function() show(mini) end); button(header,810,-7,28,28,'×',function() full:Hide() end)
+ local function windowControl(parent,x,kind,action)
+  local b=CreateFrame('Button',nil,parent)
+  b:SetSize(32,32); b:SetPoint('TOPLEFT',x,-5)
+  local base='Interface\\Buttons\\UI-Panel-'..kind..'Button-'
+  b:SetNormalTexture(base..'Up'); b:SetPushedTexture(base..'Down')
+  b:SetHighlightTexture('Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight','ADD')
+  b:SetScript('OnClick',action)
+  return b
+ end
+ windowControl(header,774,'Minimize',function() show(mini) end)
+ windowControl(header,808,'Close',function() full:Hide() end)
  home=CreateFrame('Frame',nil,full); home:SetPoint('TOPLEFT',12,-64); home:SetSize(842,517)
  button(home,4,0,96,28,L('地下城','Dungeons'),function() raid=false; catalogue={}; renderHome(true,true) end); button(home,106,0,96,28,L('团队副本','Raids'),function() raid=true; catalogue={}; renderHome(true,true) end)
  home.search=CreateFrame('EditBox',nil,home,'InputBoxTemplate'); home.search:SetSize(216,26); home.search:SetPoint('TOPLEFT',280,-1); home.search:SetAutoFocus(false); home.search:SetMaxLetters(80); home.search:SetScript('OnEscapePressed',function(self) self:ClearFocus() end); home.search:SetScript('OnTextChanged',function() if grid and home:IsShown() then renderHome(true,false) end end)
