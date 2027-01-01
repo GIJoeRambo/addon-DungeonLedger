@@ -239,14 +239,14 @@ end
 openBoss=function(b)
  selectedBoss=b; for _,r in ipairs(bossRows) do if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
  detail.bossTitle:SetText(D.journal.name(b)); portrait(detail.bossIcon,b); detail.bossIcon:Show()
- local desc=type(b.description)=='string' and b.description or ''; if GetLocale()=='zhCN' or GetLocale()=='zhTW' then local loc=D.ContentLocales and D.ContentLocales[GetLocale()]; local entry=loc and loc.bosses and loc.bosses[b.name]; local translated=type(entry)=='table' and entry.description or nil; if b.name=='Ragglesnout' then translated=L('稀有首领，出现在剃刀高地顶部附近。','Rare spawn, near the top of the Downs.') end; desc=translated or desc end; detail.desc:SetText(desc~='' and desc or L('暂无首领简介。','No encounter description.'))
+
  local rows,err=D.journal.loot(selectedInstance,b); items=rows or {}; detail.lootStatus:SetText(err and reason() or string.format(L('%d 件物品 · 导入数据库','%d items · imported data'),#items)); renderItems(true)
 end
 openInstance=function(d)
  selectedInstance=d; selectedBoss=nil; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
  paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); clear(lootHeaders); items={}; lootPane:resize(0,true)
- detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.desc:SetText(''); detail.lootStatus:SetText(''); detail.bossIcon:Hide()
+ detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(''); detail.bossIcon:Hide()
  for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
   local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or d.name]
   local level=levels and levels[b.name]
@@ -278,7 +278,7 @@ function D.init()
  detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-59); detail:SetSize(856,530); detail:Hide()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetSize(280,70); local dim=texture(banner,'OVERLAY',{.04,.035,.03,.58}); dim:SetPoint('TOPLEFT',280,0); dim:SetPoint('BOTTOMRIGHT'); detail.title=label(banner,298,-12,21,'',C.gold,530); label(banner,299,-43,12,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),C.white)
  local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
- local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-12,19,'',C.gold,480); detail.desc=label(right,78,-38,12,'',C.muted,480); detail.desc:SetMaxLines(3); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,339,-124,11,L('类别','Category'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
+ local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-27,19,'',C.gold,480); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,339,-124,11,L('类别','Category'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
  -- Only the existing mini summary requires a periodic refresh.
