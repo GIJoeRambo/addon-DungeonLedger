@@ -301,7 +301,7 @@ local function questDetail(q)
  for i,v in ipairs(q.rewardItems or {}) do
   local row=p.rewards[i]
   if not row then row=button(p.scroll.child,8,0,510,32,'',function() end); row.txt=label(row,8,-7,13,'',C.white,490); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.itemID); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.rewards[i]=row end
-  row.itemID=v[1]; row:ClearAllPoints(); row:SetPoint('TOPLEFT',8,-y); row.txt:SetText((GetItemInfo and GetItemInfo(v[1])) or v[2] or tostring(v[1])); row:Show(); y=y+36
+  row.itemID=v[1]; paint(row.fill,theme and theme.lootRow or C.panel); row:ClearAllPoints(); row:SetPoint('TOPLEFT',8,-y); row.txt:SetText((GetItemInfo and GetItemInfo(v[1])) or v[2] or tostring(v[1])); row:Show(); y=y+36
  end
  p.scroll:resize(y,true)
 end
@@ -312,10 +312,10 @@ local function showQuests()
  p.status:SetText(#qs..L(' 个任务',' quests'))
  for i,q in ipairs(qs) do
   local row=p.rows[i]
-  if not row then row=button(p.scroll.child,2,0,224,42,'',function() end); row.txt=label(row,8,-7,13,'',C.gold,208); row:SetScript('OnClick',function(self) questDetail(self.quest) end); p.rows[i]=row end
-  row.quest=q; row:ClearAllPoints(); row:SetPoint('TOPLEFT',2,-(i-1)*44); row.txt:SetText('['..tostring(q.level or '?')..'] '..(questField(q,'name') or '')); row:Show()
+  if not row then row=button(p.scroll.child,2,0,224,42,'',function() end); row.txt=label(row,8,-7,13,'',C.gold,208); row:SetScript('OnClick',function(self) for _,other in ipairs(p.rows) do paint(other.fill,theme and theme.row or C.panel) end; paint(self.fill,theme and theme.rowSelected or {.38,.26,.105,1}); questDetail(self.quest) end); p.rows[i]=row end
+  row.quest=q; paint(row.fill,theme and theme.row or C.panel); row:ClearAllPoints(); row:SetPoint('TOPLEFT',2,-(i-1)*44); row.txt:SetText('['..tostring(q.level or '?')..'] '..(questField(q,'name') or '')); row:Show()
  end
- p.scroll:resize(#qs*44,true); if qs[1] then questDetail(qs[1]) end
+ p.scroll:resize(#qs*44,true); if qs[1] then paint(p.rows[1].fill,theme and theme.rowSelected or {.38,.26,.105,1}); questDetail(qs[1]) end
 end
 local function showMap()
  local p=detail.mapPanel; local data=D.DUNGEON_MAPS and D.DUNGEON_MAPS[selectedInstance.name]
@@ -343,9 +343,17 @@ local function showMap()
   end
  end
 end
+local function themeAccent()
+ local c=theme and theme.rowSelected or {.39,.235,.075,1}
+ local peak=math.max(c[1],c[2],c[3],.01)
+ return { .22+.78*c[1]/peak,.22+.78*c[2]/peak,.22+.78*c[3]/peak,1 }
+end
 local function styleModeTab(b,active)
  b.active=active
- paint(b.fill,active and {.39,.235,.075,1} or {.10,.085,.065,1})
+ local accent=themeAccent()
+ paint(b.fill,active and (theme and theme.rowSelected or {.39,.235,.075,1}) or (theme and theme.row or {.10,.085,.065,1}))
+ paint(b.rim,accent); paint(b.bevelTop,accent)
+ if b.glow.SetBackdropBorderColor then b.glow:SetBackdropBorderColor(accent[1],accent[2],accent[3],.8) end
  b.rim:SetAlpha(active and 1 or .42)
  b.glow:SetAlpha(active and .65 or 0)
  b.bevelTop:SetAlpha(active and .8 or .32)
@@ -391,7 +399,7 @@ local function switchMode(nextMode)
 end
 openInstance=function(d)
  selectedInstance=d; selectedBoss=nil; mapFloor=1; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
- paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
+ paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); paint(detail.questLeft.fill,theme and theme.left or C.panel); paint(detail.questRight.fill,theme and theme.right or C.panel); paint(detail.mapPanel.fill,theme and theme.right or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); clear(lootHeaders); items={}; lootPane:resize(0,true)
  detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(''); detail.bossIcon:Hide(); detail.bossDragon:Hide(); detail.bossBadge:Hide(); detail.bossLevel:Hide()
  for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
