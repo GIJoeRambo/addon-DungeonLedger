@@ -9,7 +9,7 @@ for _,d in ipairs(S.Dungeons) do
  for i,id in ipairs(d.floors) do
   local f=S.Floors[id] or {}
   indices[id]=i
-  m.floors[i]={id=id,label=f.nameCN or f.name,tiles=S.MinimapArt[id],paper=f.tiles}
+  m.floors[i]={id=id,label=(GetLocale()=="zhCN" and f.nameCN or GetLocale()=="zhTW" and f.nameTW) or f.name or d.name,tiles=S.MinimapArt[id],paper=f.tiles}
  end
  local route=S.DefaultRoutes[d.key]
  if route then
@@ -18,6 +18,7 @@ for _,d in ipairs(S.Dungeons) do
   for _,p in ipairs(route.links or {}) do if indices[p.floor] and indices[p.to] then m.links[#m.links+1]={floor=indices[p.floor],to=indices[p.to],x=p.x,y=p.y,label=p.label} end end
  end
  D.NativeMaps[d.name]=m; D.NativeMaps[d.key]=m
+ if d.name=="Stratholme" then D.NativeMaps["Stratholme: Living"]=m; D.NativeMaps["Stratholme: Undead"]=m end
  if aliases[d.name] then D.NativeMaps[aliases[d.name]]=m end
 end
 D.RouteSource=nil

@@ -1,3 +1,7 @@
+## Native satellite maps
+
+- Satellite mode exclusively uses numeric Blizzard texture IDs, preserving per-tile UV and layer data. Missing native floors explicitly report unavailable instead of silently showing parchment or bundled art. Source audit: 85 of 95 distinct listed floors have minimap tile data; client texture availability unverified.
+
 ## Dual map modes
 
 - Import pinned Routes floor, tile and route data; switch satellite and native parchment with matching route coordinates. Legacy parchment fallback retained. Custom artwork not copied; client validation pending.

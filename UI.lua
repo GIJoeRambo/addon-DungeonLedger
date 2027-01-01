@@ -439,7 +439,10 @@ local function showMap()
  p.status:SetText(f and (L('楼层 ','Floor ')..mapFloor..' / '..#floors..(f.label and '  '..f.label or '')) or L('暂无地图资源','No map available'))
  if not f then return end
  local nativeShown=native and D.MapRenderer.Draw(p,f,mapPaper)
- if not nativeShown and native and not legacy then nativeShown=D.MapRenderer.Draw(p,f,not mapPaper) end
+ if not nativeShown and not mapPaper then
+  p.status:SetText(L("本楼层暂无原生卫星地图","Native satellite map unavailable for this floor"))
+  return
+ end
  if not nativeShown then
   data=legacy; f=data and data.floors[mapFloor]
   if not f then return end
