@@ -420,7 +420,9 @@ local function questDetail(q)
    else badge.questRim:SetBackdropBorderColor(.31,.44,.60,.85) end
   end
   if x+w>474 and x>8 then x=8; y=y+lineHeight end
-  badge.amountBg:SetWidth(aw); badge.name:ClearAllPoints(); badge.name:SetPoint('TOPLEFT',aw+13,-8)
+  badge.amountBg:SetWidth(aw); badge.amountBg:ClearAllPoints(); badge.amountBg:SetPoint('LEFT',badge,'LEFT',5,0)
+  badge.amount:ClearAllPoints(); badge.amount:SetPoint('LEFT',badge,'LEFT',11,0); badge.amount:SetJustifyV('MIDDLE')
+  badge.name:ClearAllPoints(); badge.name:SetPoint('LEFT',badge,'LEFT',aw+13,0); badge.name:SetJustifyV('MIDDLE')
   badge:SetWidth(w); badge:ClearAllPoints(); badge:SetPoint('TOPLEFT',x,-y); badge:Show(); x=x+w+6
  end
  if #summary>0 then y=y+lineHeight+5 else y=y+10 end
