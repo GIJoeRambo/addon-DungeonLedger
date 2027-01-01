@@ -1,3 +1,7 @@
+## Database build validation
+
+- Add automated Lua snapshot build and retain matched NPC metadata for alias-resolved bosses.
+
 ## Database refactor foundation
 
 - Add stable-ID lookup provider and offline catalogue builder. Preserve runtime adapter fallback until generated data is validated.

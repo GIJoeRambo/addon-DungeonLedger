@@ -47,13 +47,14 @@ for _, name in ipairs(D.ORDER or {}) do
     for _, candidate in ipairs(prior and prior.bosses or {}) do if candidate.npcID==b.npcID then match=candidate; break end end
    end
    local n=copy(b)
-   n.id=match and match.id or nil
+   n.id=b.id or (match and match.id)
+   n.npcID=b.npcID or (match and match.npcID)
    n.nameCN=localized("zhCN","bosses",b.name) or (match and match.nameCN)
    n.nameTW=localized("zhTW","bosses",b.name) or (match and match.nameTW)
    n.displayID=b.displayID or (D.STATIC_DISPLAY_IDS and D.STATIC_DISPLAY_IDS[b.portraitNpcID or b.npcID]) or (match and match.displayID)
    n.loot={}
    local rates={}
-   if match and b.npcID and match.npcID==b.npcID then
+   if match and n.npcID and match.npcID==n.npcID then
     for _, item in ipairs(match.loot or {}) do rates[item.id]=item end
    end
    local seen={}

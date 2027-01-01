@@ -1,0 +1,22 @@
+name: Build database snapshot
+on:
+  push:
+    paths:
+      - 'Data/**'
+      - 'Localization/Content*'
+      - 'tools/build-database.lua'
+      - '.github/workflows/database.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: lua5.1 tools/build-database.lua
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-snapshot
+          path: Data/GeneratedCatalogue.lua
