@@ -2,12 +2,8 @@ local _, D = ...
 local J = {}
 D.journal = J
 
-local locale = GetLocale()
-
 function J.name(entry)
-    if locale == "zhCN" then return entry.nameCN or entry.name end
-    if locale == "zhTW" then return entry.nameTW or entry.name end
-    return entry.name
+    return D.Locale.Name(entry)
 end
 
 function J.scan(raid)

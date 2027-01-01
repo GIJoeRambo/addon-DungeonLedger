@@ -1,3 +1,7 @@
+## Client localization service
+
+- Centralize boss and quest localization, cache client names per language, bounded NPC lookup retries and quest event capture. Existing static translations remain fallback. Client verification pending.
+
 ## Card pixel alignment
 
 - Replace overlapping silhouettes with independent border and interior spans, snapped to common absolute physical-pixel bounds. Refresh on show and resize. Client rendering verification pending.

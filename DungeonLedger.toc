@@ -23,6 +23,7 @@ Data\JournalQuestUpdates.lua
 Data\JournalAdapter.lua
 Data\Art.lua
 UI\ThemeData.lua
+Localization\Service.lua
 Journal.lua
 Data\JournalMaps.lua
 Data\JournalPaths.lua

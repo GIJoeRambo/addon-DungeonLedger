@@ -236,9 +236,7 @@ end
 local mode='bosses'
 local mapFloor=1
 local function questField(q,k)
- local loc=D.ContentLocales and D.ContentLocales[GetLocale()]
- local v=loc and loc.quests and loc.quests[q.id]
- return type(v)=='table' and v[k] or q[k]
+ return D.Locale.Quest(q,k)
 end
 local questFaction=(UnitFactionGroup and UnitFactionGroup('player')) or 'Alliance'
 local questSelected,questExpanded
