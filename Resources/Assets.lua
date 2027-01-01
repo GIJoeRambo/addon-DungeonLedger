@@ -47,6 +47,7 @@ local models=setmetatable({}, {__mode='k'})
 function R.HidePortraitModel(texture)
  local model=models[texture]
  if model then model.dlReady=false; model:Hide() end
+ texture:SetAlpha(1)
 end
 function R.ShowPortraitModel(texture,boss)
  R.HidePortraitModel(texture)
@@ -59,11 +60,12 @@ function R.ShowPortraitModel(texture,boss)
   local ok,value=pcall(CreateFrame,'PlayerModel',nil,parent)
   if not ok or not value then return false end
   model=value; models[texture]=model
-  model:SetAllPoints(texture)
+  model:SetPoint('CENTER',texture,'CENTER')
   model:SetFrameLevel(parent:GetFrameLevel())
   model:EnableMouse(false)
  end
  model.dlReady=false
+ model:SetSize(texture:GetWidth()*1.15,texture:GetHeight()*1.15)
  local ok,result=pcall(function()
   model:ClearModel()
   local loaded=model:SetDisplayInfo(id)
@@ -74,6 +76,7 @@ function R.ShowPortraitModel(texture,boss)
  end)
  if not ok or not result then model:Hide(); return false end
  model.dlReady=true
+ texture:SetAlpha(0)
  if texture:IsShown() then model:Show() end
  return true
 end

@@ -1,3 +1,7 @@
+## Model portrait visual test
+
+- Enlarge model viewport by 15% and hide underlying static portrait on successful model setup. Keep fallback on explicit failure. Circular clipping is not implemented; PlayerModel is not a maskable texture.
+
 ## Experimental client model portraits
 
 - Reuse PlayerModel frames for eligible boss display IDs, retain static texture underneath and preserve custom icons. Client framing and layer verification pending.
