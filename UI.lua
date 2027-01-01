@@ -225,7 +225,9 @@ openInstance=function(d)
   local level=levels and levels[b.name]
   r.badge:SetShown(level~=nil and not b.trash and not b.recipeTab)
   r.level:SetShown(level~=nil and not b.trash and not b.recipeTab); r.level:SetText(level or '')
-  r.dragon:SetShown(b.rare==true); r.rare:SetText(b.rare and L('稀有','Rare') or '')
+  r.dragon:SetShown(not b.trash and not b.recipeTab)
+  if b.rare then r.dragon:SetVertexColor(1,1,1) else r.dragon:SetVertexColor(1,.76,.32) end
+  r.rare:SetText(b.rare and L('稀有','Rare') or '')
   r:Show() end
  bossPane:resize(#encounters*66,true); if encounters[1] then openBoss(encounters[1]) end
 end
