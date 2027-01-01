@@ -70,5 +70,5 @@ for _, name in ipairs(D.ORDER or {}) do
  end
 end
 -- Preserve legacy pages only where no supplied DungeonJournal page exists.
-for _, d in ipairs(old) do if not used[d] then d.source="Legacy"; result[#result+1]=d end end
+for _, d in ipairs(old) do if not used[d] and not d.raid then d.source="Legacy"; result[#result+1]=d end end
 D.catalogue=result
