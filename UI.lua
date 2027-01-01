@@ -7,6 +7,8 @@ local theme
 local function paint(t,c) if t and c then t:SetColorTexture(unpack(c)) end end
 local cards,bossRows,lootRows={},{},{}
 local lootHeaders={}
+local itemInfoCache, requestedItems, visibleItems = {}, {}, {}
+local redrawPending=false
 local catalogue,encounters,items={},{},{}
 local C={gold={.92,.76,.40},muted={.66,.62,.54},white={.92,.89,.81},edge={.34,.26,.15},panel={.075,.065,.055,.97}}
 local function tint(t,c) t:SetTextColor(c[1],c[2],c[3]) end
@@ -186,6 +188,7 @@ local function lootGroup(v)
 end
 renderItems=function(reset)
  clear(lootRows); clear(lootHeaders)
+ visibleItems={}
  local groups={{},{},{},{}}
  for _,v in ipairs(items) do local g=lootGroup(v); groups[g][#groups[g]+1]=v end
  local titles={L('武器','Weapons'),L('装备','Armor & accessories'),L('图纸与配方','Recipes & plans'),L('其他物品','Other items')}
@@ -198,7 +201,10 @@ renderItems=function(reset)
  for _,v in ipairs(entries) do
   i=i+1
   local b=itemRow(i); b:ClearAllPoints(); b:SetPoint('TOPLEFT',2,-y); y=y+44; b.data=v; paint(b.fill,theme and theme.lootRow or {.105,.09,.075,1})
+  visibleItems[v.id]=true
   local name,quality,icon,itemType,itemSubType
+  local cached=itemInfoCache[v.id]
+  if cached then name,quality,icon,itemType,itemSubType=cached.name,cached.quality,cached.icon,cached.itemType,cached.itemSubType else
   -- Offline data is authoritative; cache enrichment must never abort a row.
   local lookup=GetItemInfo or (C_Item and C_Item.GetItemInfo)
   if type(lookup)=='function' then
@@ -211,6 +217,11 @@ renderItems=function(reset)
     local ok,_,it,st=pcall(instant,v.id)
     if ok then itemType,itemSubType=it,st end
    end
+  end
+  if name and icon then itemInfoCache[v.id]={name=name,quality=quality,icon=icon,itemType=itemType,itemSubType=itemSubType}
+  elseif not requestedItems[v.id] and C_Item and type(C_Item.RequestLoadItemDataByID)=='function' then
+   requestedItems[v.id]=true; pcall(C_Item.RequestLoadItemDataByID,v.id)
+  end
   end
   local category=(itemSubType and itemSubType~='' and itemSubType) or (itemType and itemType~='' and itemType) or L('未知','Unknown')
   local parts=D.ContentLocales and D.ContentLocales[GetLocale()]
@@ -235,6 +246,7 @@ renderItems=function(reset)
  lootPane:resize(y,reset)
 end
 openBoss=function(b)
+ if selectedBoss==b then return end
  selectedBoss=b; for _,r in ipairs(bossRows) do if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
  detail.bossTitle:SetText(D.journal.name(b)); portrait(detail.bossIcon,b); detail.bossIcon:Show()
 
@@ -261,7 +273,18 @@ function D.update()
  if mini:IsShown() then local r=D.current(); mini.body:SetText(summary(r)..'\n'..reps(r)) end
  -- Item rows refresh only on explicit selection or item cache events.
 end
-function D.itemCache() if full and full:IsShown() and detail:IsShown() and selectedBoss then renderItems(false) end end
+function D.itemCache(id,success)
+ if not id then return end
+ requestedItems[id]=nil
+ if success==false then return end
+ itemInfoCache[id]=nil
+ if not (full and full:IsShown() and detail:IsShown() and selectedBoss and visibleItems[id]) or redrawPending then return end
+ local function redraw()
+  redrawPending=false
+  if full and full:IsShown() and detail:IsShown() and selectedBoss then renderItems(false) end
+ end
+ if C_Timer and type(C_Timer.After)=='function' then redrawPending=true; C_Timer.After(.25,redraw) else redraw() end
+end
 function D.init()
  full=frame(880,600,'full'); mini=frame(300,260,'mini')
  local header=panel(full,7,-7,866,43); local logo=texture(header,'ARTWORK'); logo:SetSize(30,30); logo:SetPoint('LEFT',9,0); image(logo,'Interface\\AddOns\\DungeonLedger\\Media\\ForeverIcon.tga'); label(header,48,-10,19,'DungeonLedger',C.gold)

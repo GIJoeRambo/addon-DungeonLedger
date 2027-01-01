@@ -53,7 +53,7 @@ D.events={}; for _,v in ipairs(events) do e:RegisterEvent(v); D.events[v]=true e
 e:SetScript('OnEvent',function(_,event,...)
  if event=='PLAYER_LOGIN' then DungeonLedgerDB=DungeonLedgerDB or {}; D.db=DungeonLedgerDB; D.db.history=D.db.history or {}; D.db.entries=D.db.entries or {}; D.db.stars=D.db.stars or {}; D.db.ui=D.db.ui or {}; money=GetMoney(); if D.init then D.init() end; zone(); return end
  if not D.db then return end
- if event=='GET_ITEM_INFO_RECEIVED' then if D.itemCache then D.itemCache() end; return end
+ if event=='GET_ITEM_INFO_RECEIVED' then if D.itemCache then D.itemCache(...) end; return end
  if event=='PLAYER_ENTERING_WORLD' or event=='ZONE_CHANGED_NEW_AREA' then zone(); return end
  if event=='PLAYER_MONEY' then local m=GetMoney(); if active and D.current() and not D.current().finished and money and m>money then D.current().gold=D.current().gold+m-money end; money=m end
  local r=D.current(); if active and r and not r.finished then
