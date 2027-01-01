@@ -589,49 +589,38 @@ local function showMap()
  local byFaction=D.MAP_PATHS_FACTION and D.MAP_PATHS_FACTION[selectedInstance.name]
  local paths=(byFaction and byFaction[UnitFactionGroup('player')]) or (D.MAP_PATHS and D.MAP_PATHS[selectedInstance.name])
  p.lines=p.lines or {}
+ if not p.routeLayer then p.routeLayer=CreateFrame('Frame',nil,p.holder); p.routeLayer:SetAllPoints(p.holder); p.routeLayer:SetFrameLevel(p.holder:GetFrameLevel()+20); p.routeLayer:EnableMouse(false) end
  local li=0
- if p.holder.CreateLine then
+ if p.routeLayer.CreateLine then
   for _,leg in ipairs(paths and paths[mapFloor] or {}) do
    local pts=leg.pts or {}
    for j=1,#pts-3,2 do
-    li=li+1; local line=p.lines[li]
-    if not line then line=p.holder:CreateLine(nil,'OVERLAY'); line:SetThickness(3); line:SetColorTexture(1,.82,.10,.95); p.lines[li]=line end
-    line:SetStartPoint('TOPLEFT',p.holder,pts[j]*570,-pts[j+1]*380)
-    line:SetEndPoint('TOPLEFT',p.holder,pts[j+2]*570,-pts[j+3]*380); line:Show()
+    for pass=1,2 do
+     li=li+1; local line=p.lines[li]
+     if not line then
+      line=p.routeLayer:CreateLine(nil,pass==1 and 'ARTWORK' or 'OVERLAY')
+      line:SetThickness(pass==1 and 5 or 3)
+      if pass==1 then line:SetColorTexture(0,0,0,1) else line:SetColorTexture(1,.82,.10,1) end
+      p.lines[li]=line
+     end
+     line:SetStartPoint('TOPLEFT',p.holder,pts[j]*570,-pts[j+1]*380)
+     line:SetEndPoint('TOPLEFT',p.holder,pts[j+2]*570,-pts[j+3]*380); line:Show()
+    end
    end
   end
  end
  local n=0
- local pins={}
  for _,m in ipairs(data.bosses or {}) do
   if (m.floor or 1)==mapFloor and m.x and m.y then
    local boss
    for _,v in ipairs(selectedInstance.bosses) do if v.name==m.name then boss=v; break end end
    if boss then
     n=n+1; local row=p.markers[n]
-    if not row then row=CreateFrame('Button',nil,p.holder); row:SetSize(36,36); row.icon=texture(row,'ARTWORK'); row.icon:SetAllPoints(); row.dragon=texture(row,'OVERLAY'); row.dragon:SetSize(46,46); row.dragon:SetPoint('CENTER'); row.dragon:SetTexture(media..'RarePortraitDragonFrame.tga'); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
-    row.boss=boss; portrait(row.icon,boss); if boss.rare then row.dragon:SetVertexColor(1,1,1) else row.dragon:SetVertexColor(1,.76,.32) end
-    pins[#pins+1]={row=row,x=m.x*570,y=m.y*380}; row:Show()
+    if not row then row=CreateFrame('Button',nil,p.holder); row:SetSize(30,30); row.icon=texture(row,'ARTWORK'); row.icon:SetAllPoints(); row.dragon=texture(row,'OVERLAY'); row.dragon:SetSize(46.5,46.5); row.dragon:SetPoint('CENTER'); row.dragon:SetTexture('Interface\\Minimap\\MiniMap-TrackingBorder'); row.dragon:SetTexCoord(0,.6,0,.6); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
+    row.boss=boss; portrait(row.icon,boss); row.dragon:SetVertexColor(1,1,1)
+    row:ClearAllPoints(); row:SetPoint('CENTER',p.holder,'TOPLEFT',m.x*570,-m.y*380); row:Show()
    end
   end
- end
- -- Cluster nearby markers, preserving their mean map position.
- local groups={}
- for _,pin in ipairs(pins) do
-  local g
-  for _,candidate in ipairs(groups) do
-   for _,other in ipairs(candidate) do if math.abs(pin.x-other.x)<46 and math.abs(pin.y-other.y)<46 then g=candidate; break end end
-   if g then break end
-  end
-  if not g then g={}; groups[#groups+1]=g end
-  g[#g+1]=pin
- end
- for _,g in ipairs(groups) do
-  local x,y=0,0
-  for _,pin in ipairs(g) do x=x+pin.x; y=y+pin.y end
-  x=x/#g; y=y/#g
-  local start=math.max(23,math.min(547-(#g-1)*48,x-(#g-1)*24))
-  for i,pin in ipairs(g) do pin.row:ClearAllPoints(); pin.row:SetPoint('CENTER',p.holder,'TOPLEFT',start+(i-1)*48,-y) end
  end
 end
 local function themeAccent()
