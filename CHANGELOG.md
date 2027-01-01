@@ -1,3 +1,7 @@
+## Reduce duplicate catalogue loading
+
+- Load validated generated catalogue first and skip legacy catalogue allocation when available. Retain auxiliary source tables for compatibility. CI publishes the validated snapshot.
+
 ## Database build validation
 
 - Add automated Lua snapshot build and retain matched NPC metadata for alias-resolved bosses.

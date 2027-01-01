@@ -4,6 +4,7 @@
 ## Version: 0.5.0-ui-alpha
 ## SavedVariablesPerCharacter: DungeonLedgerDB
 Core.lua
+Data\GeneratedCatalogue.lua
 Data\Catalogue.lua
 Data\JournalBootstrap.lua
 Data\Dungeons.lua
@@ -20,7 +21,6 @@ Data\QuestChains.lua
 Data\QuestRewards.lua
 Data\QuestShareability.lua
 Data\JournalQuestUpdates.lua
-Data\GeneratedCatalogue.lua
 Data\JournalAdapter.lua
 Data\Database.lua
 Data\Art.lua
