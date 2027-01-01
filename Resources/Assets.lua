@@ -96,7 +96,11 @@ function R.PortraitBackground(texture,color)
  mask:SetFrameLevel(model:GetFrameLevel()+1)
  local w,h=model:GetWidth(),model:GetHeight()
  local radius=math.min(texture:GetWidth(),texture:GetHeight())*.43
- local n=40
+ -- Sample at approximately one physical pixel per strip.
+ local scale=mask:GetEffectiveScale()
+ local physicalHeight=768
+ if GetPhysicalScreenSize then local _,ph=GetPhysicalScreenSize(); physicalHeight=ph or physicalHeight end
+ local n=math.max(40,math.min(160,math.ceil(h*scale*physicalHeight/768)))
  for i=1,n do
   local y=(i-.5)*h/n-h/2
   local cut=math.max(0,w/2-math.sqrt(math.max(0,radius*radius-y*y)))
@@ -110,6 +114,7 @@ function R.PortraitBackground(texture,color)
    t:SetSize(cut,h/n+.02); t:SetShown(cut>0)
   end
  end
+ for j=n*2+1,#mask.parts do mask.parts[j]:Hide() end
  mask:Show()
 end
 
