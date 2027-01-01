@@ -379,7 +379,8 @@ local function showQuests(keep)
   tint(row.txt,completed and {.35,.85,.3} or C.gold); row.check:SetShown(completed); classIcon(row.class,q)
   row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
   row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
-  row.chain:ClearAllPoints(); row.chain:SetPoint('RIGHT',row.class:IsShown() and -53 or -32,0)
+  row.chain:ClearAllPoints(); row.chain:SetPoint('RIGHT',-32,0)
+  row.class:ClearAllPoints(); row.class:SetPoint('RIGHT',row.chain:IsShown() and -55 or -32,0)
   row:Show(); y=y+54+UI.Style.card.gap
  end
  for _,q in ipairs(qs) do
@@ -408,13 +409,13 @@ local function showQuests(keep)
    parentRow:SetHeight(54+#steps*20+math.max(0,#steps-1)*UI.Style.card.gap+8)
    parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('TOPLEFT',5,-16)
    parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('TOPRIGHT',-3,-16)
-   parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('TOPRIGHT',-32,-18)
-   parentRow.chain:ClearAllPoints(); parentRow.chain:SetPoint('TOPRIGHT',parentRow.class:IsShown() and -53 or -32,-18)
+   parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('TOPRIGHT',parentRow.chain:IsShown() and -55 or -32,-18)
+   parentRow.chain:ClearAllPoints(); parentRow.chain:SetPoint('TOPRIGHT',-32,-18)
    y=top+parentRow:GetHeight()+UI.Style.card.gap
   else
    parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('LEFT',5,0)
    parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('RIGHT',-3,0)
-   parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('RIGHT',-32,0)
+   parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('RIGHT',parentRow.chain:IsShown() and -55 or -32,0)
   end
  end
  local overflow=y>p.scroll.height
