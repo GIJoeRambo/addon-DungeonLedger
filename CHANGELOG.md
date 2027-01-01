@@ -1,3 +1,7 @@
+## Persistent localization scan policy
+
+- Scan once per character and locale, then use saved data. `/dl locale refresh` explicitly retries missing NPC and quest names. No automatic daily scan or quest-log capture outside a scan.
+
 ## Client localization service
 
 - Centralize boss and quest localization, cache client names per language, bounded NPC lookup retries and quest event capture. Existing static translations remain fallback. Client verification pending.

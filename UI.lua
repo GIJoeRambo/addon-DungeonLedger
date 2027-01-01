@@ -575,5 +575,5 @@ function D.init()
  if Minimap then local b=UI.minimapButton(Minimap); b:SetScript('OnClick',function(_,k) if k=='RightButton' then toggle(mini) else toggle(full) end end) end
 end
 function D.auto(inside) if not mini then return end; if inside then show(mini) else mini:Hide() end end
-SLASH_DUNGEONLEDGER1='/dl'; SlashCmdList.DUNGEONLEDGER=function() if full then toggle(full) end end
+SLASH_DUNGEONLEDGER1='/dl'; SlashCmdList.DUNGEONLEDGER=function(msg) if (msg or ''):lower():match('^%s*locale%s+refresh%s*$') then D.Locale.Refresh(); return end; if full then toggle(full) end end
 SLASH_DUNGEONLEDGERMINI1='/dlmini'; SlashCmdList.DUNGEONLEDGERMINI=function() if mini then toggle(mini) end end
