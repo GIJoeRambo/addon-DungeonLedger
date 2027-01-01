@@ -1,0 +1,1 @@
+-- Placeholder: run tools/build-database.lua to generate the offline snapshot.

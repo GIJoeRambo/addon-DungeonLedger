@@ -8,7 +8,7 @@ end
 
 function J.scan(raid)
     local entries = {}
-    for _, entry in ipairs(D.catalogue) do
+    for _, entry in ipairs(D.Database.Pages()) do
         if (entry.raid == true) == raid then entries[#entries + 1] = entry end
     end
     return entries

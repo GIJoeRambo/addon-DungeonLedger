@@ -1,5 +1,6 @@
 -- DungeonJournal is authoritative for supplied pages; legacy catalogue supplies metadata and verified matching rates.
 local _, D = ...
+if D.generatedCatalogue then D.catalogue=D.generatedCatalogue; D.generatedCatalogue=nil; return end
 local old = D.catalogue
 local byName = {}
 for _, d in ipairs(old) do byName[d.name] = d end

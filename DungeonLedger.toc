@@ -20,7 +20,9 @@ Data\QuestChains.lua
 Data\QuestRewards.lua
 Data\QuestShareability.lua
 Data\JournalQuestUpdates.lua
+Data\GeneratedCatalogue.lua
 Data\JournalAdapter.lua
+Data\Database.lua
 Data\Art.lua
 UI\ThemeData.lua
 Localization\Service.lua

@@ -1,3 +1,7 @@
+## Database refactor foundation
+
+- Add stable-ID lookup provider and offline catalogue builder. Preserve runtime adapter fallback until generated data is validated.
+
 ## Boss portrait fallback correction
 
 - Allow valid display IDs to override custom icons, resolve legacy boss metadata through explicit aliases, and mask fallback portraits. No guessed display IDs.
