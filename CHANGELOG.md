@@ -1,3 +1,7 @@
+## Native generated 2D portraits
+
+- Prefer SetPortraitTextureFromCreatureDisplayID for eligible bosses, use native texture masks, retain bundled fallback. Stop creating 3D portrait frames in UI. Client output verification pending.
+
 ## Experimental circular model viewport
 
 - Simulate circular boss portraits with reusable opaque corner strips, synchronized with card selection colors. Raise portrait decorations above model and mask. Map markers retain rectangular models because map backgrounds are not solid. Client verification pending.

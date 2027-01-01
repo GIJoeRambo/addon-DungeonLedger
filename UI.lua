@@ -59,7 +59,8 @@ local media='Interface\\AddOns\\DungeonLedger\\Media\\'
 local portraitMasks={}
 local function portrait(t,boss)
  local mask=portraitMasks[t]
- if boss.customIcon and not boss.trash then
+ local generated=D.Resources.ApplyPortrait(t,boss)
+ if (generated or boss.customIcon) and not boss.trash then
   if not mask then
    local parent=t:GetParent()
    if parent and parent.CreateMaskTexture and t.AddMaskTexture then
@@ -73,8 +74,7 @@ local function portrait(t,boss)
  elseif mask and mask.applied then
   t:RemoveMaskTexture(mask); mask.applied=false
  end
- image(t,D.Resources.Portrait(boss),D.Resources.Texture('unknown'))
- D.Resources.ShowPortraitModel(t,boss)
+
 end
 local function instanceLevels(instance)
  local levels=tostring(instance.minLevel)

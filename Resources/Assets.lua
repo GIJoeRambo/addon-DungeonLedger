@@ -113,3 +113,18 @@ function R.PortraitBackground(texture,color)
  end
  mask:Show()
 end
+
+-- Prefer the client's generated 2D portrait; keep bundled art on explicit failure.
+function R.ApplyPortrait(texture,boss)
+ R.HidePortraitModel(texture)
+ R.Image(texture,R.Portrait(boss),R.Texture('unknown'))
+ local id=tonumber(boss.displayID)
+ if not id or id<=0 or boss.trash or boss.customIcon or boss.recipeTab then return false end
+ if type(SetPortraitTextureFromCreatureDisplayID)~='function' then return false end
+ local ok,result=pcall(SetPortraitTextureFromCreatureDisplayID,texture,id)
+ if not ok or result==false then
+  R.Image(texture,R.Portrait(boss),R.Texture('unknown'))
+  return false
+ end
+ return true
+end
