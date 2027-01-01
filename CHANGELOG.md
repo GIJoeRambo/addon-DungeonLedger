@@ -1,3 +1,7 @@
+## Unified card styling
+
+- All gallery, encounter, loot, quest, quest-step and reward cards inherit UI.Style.card through UI.Card. Preserve per-feature content and state colors. Shared physical-pixel outline; client verification pending.
+
 ## Feature UI migration
 
 - Route map marker and overlay, detail portrait, quest location button, minimap launcher and repeated inset/grid layout through shared components. Keep event and feature callbacks in UI.lua. Client verification pending.

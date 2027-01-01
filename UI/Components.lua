@@ -84,9 +84,13 @@ local function questBevel(f,edgeSize)
  rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
  rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
 end
--- Draw both silhouettes on the same physical-pixel grid.
-local function encounterCard(f)
- f.fill:Hide()
+-- Shared card style: physical pixels for the outline and radius.
+UI.Style={card={borderWidth=1,borderRadius=4,borderColor={.43,.33,.21,1},background={.105,.09,.075,1},hoverColor={.9,.7,.3,.14},padding=3,gap=3}}
+local function encounterCard(f,options)
+ options=options or {}
+ local style=UI.Style.card
+ if f.fill then f.fill:Hide() end
+ for _,e in ipairs(f.baseEdges or {}) do e:Hide() end
  local function pixel()
   local h
   if GetPhysicalScreenSize then local _,ph=GetPhysicalScreenSize(); h=ph end
@@ -94,6 +98,8 @@ local function encounterCard(f)
   local scale=f:GetEffectiveScale()
   return 768/h/(scale>0 and scale or 1)
  end
+ local radius=math.max(1,math.floor(options.borderRadius or style.borderRadius))
+ local width=math.max(0,math.floor(options.borderWidth or style.borderWidth))
  local layouts={}
  local function shape(layer,color,sub,inner)
   local parts={}
@@ -102,45 +108,50 @@ local function encounterCard(f)
    if sub then t:SetDrawLayer(layer,sub) end
    if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(true) end
    if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
-   parts[#parts+1]=t
-   return t
+   parts[#parts+1]=t; return t
   end
   local middle=add()
   local top,bottom={},{}
-  for i=1,4 do top[i]=add(); bottom[i]=add() end
+  local rows=math.max(radius,width)
+  for i=1,rows do top[i]=add(); bottom[i]=add() end
+  local visible=true
   local function layout()
    local p=pixel()
-   local edge=inner and p or 0
+   local edge=inner and width*p or 0
    local function anchor(t,inset,offset,isBottom)
     local a=isBottom and 'BOTTOM' or 'TOP'
     local y=isBottom and offset or -offset
-    t:ClearAllPoints()
-    t:SetPoint(a..'LEFT',f,a..'LEFT',inset,y)
-    t:SetPoint(a..'RIGHT',f,a..'RIGHT',-inset,y)
-    t:SetHeight(p)
+    t:ClearAllPoints(); t:SetPoint(a..'LEFT',f,a..'LEFT',inset,y); t:SetPoint(a..'RIGHT',f,a..'RIGHT',-inset,y); t:SetHeight(p)
    end
-   middle:ClearAllPoints()
-   middle:SetPoint('TOPLEFT',f,'TOPLEFT',edge,-4*p)
-   middle:SetPoint('BOTTOMRIGHT',f,'BOTTOMRIGHT',-edge,4*p)
-   for i=1,4 do
-    local inset=(4-i)*p
-    if inner then inset=inset+p end
-    anchor(top[i],inset,(i-1)*p,false)
-    anchor(bottom[i],inset,(i-1)*p,true)
+   middle:ClearAllPoints(); middle:SetPoint('TOPLEFT',f,'TOPLEFT',edge,-rows*p); middle:SetPoint('BOTTOMRIGHT',f,'BOTTOMRIGHT',-edge,rows*p)
+   middle:SetShown(visible)
+   for i=1,rows do
+    local inset=math.max(0,radius-i)*p+edge
+    anchor(top[i],inset,(i-1)*p,false); anchor(bottom[i],inset,(i-1)*p,true)
+    local show=visible and (not inner or i>width)
+    top[i]:SetShown(show); bottom[i]:SetShown(show)
    end
-   if inner then top[1]:Hide(); bottom[1]:Hide() end
   end
-  layouts[#layouts+1]=layout
-  layout()
+  layouts[#layouts+1]=layout; layout()
   return {SetColorTexture=function(_,...) for _,t in ipairs(parts) do t:SetColorTexture(...) end end,
-   Show=function() for i,t in ipairs(parts) do if not inner or (i~=2 and i~=3) then t:Show() end end end,
-   Hide=function() for _,t in ipairs(parts) do t:Hide() end end}
+   Show=function() visible=true; layout() end,
+   Hide=function() visible=false; layout() end}
  end
- shape('BACKGROUND',{.43,.33,.21,1},nil,false)
+ local rim=shape('BACKGROUND',options.borderColor or style.borderColor,nil,false)
+ f.questRim={SetBackdropBorderColor=function(_,...) rim:SetColorTexture(...) end}
  local function inner(layer,color,sub) return shape(layer,color,sub,true) end
- f.fill=inner('ARTWORK',{.105,.09,.075,1},0)
+ f.fill=inner('ARTWORK',options.background or style.background,0)
  f.cardInner=inner
  f:HookScript('OnShow',function() for _,layout in ipairs(layouts) do layout() end end)
+ return f
+end
+function UI.Card(parent,w,h,options)
+ options=options or {}
+ local f=CreateFrame(options.frameType or 'Button',nil,parent)
+ f:SetSize(w,h)
+ encounterCard(f,options)
+ if options.hover~=false and options.frameType~='Frame' then f.cardInner('HIGHLIGHT',options.hoverColor or UI.Style.card.hoverColor) end
+ return f
 end
 local function questFont(t,size)
  local font=GameFontHighlight:GetFont()
@@ -254,9 +265,7 @@ UI.modeTab=modeTab
 UI.styleModeTab=styleModeTab
 function UI.rewardBadge(parent)
  local badge
-   badge=CreateFrame('Frame',nil,parent); badge:SetHeight(32)
-   local bg=solid(badge,{.075,.15,.065,1}); bg:ClearAllPoints(); bg:SetPoint('TOPLEFT',4,-4); bg:SetPoint('BOTTOMRIGHT',-4,4)
-   questBevel(badge,8)
+   badge=UI.Card(parent,80,32,{frameType='Frame',background={.075,.15,.065,1}})
    badge.amountBg=texture(badge,'ARTWORK',{.19,.46,.12,1}); badge.amountBg:SetPoint('TOPLEFT',5,-5); badge.amountBg:SetHeight(22)
    badge.amount=label(badge,11,-8,13,'',C.white); questFont(badge.amount,13)
    badge.name=label(badge,0,-8,13,'',C.white); questFont(badge.name,13)
@@ -281,19 +290,18 @@ function UI.setRewardBadge(badge,v)
  badge:SetWidth(w); return w
 end
 function UI.galleryCard(parent,width,height,onClick)
- local b=CreateFrame('Button',nil,parent); b:SetSize(width,height)
- solid(b,{.10,.075,.05,1}); border(b,C.edge)
+ local b=UI.Card(parent,width,height,{background={.10,.075,.05,1},hoverColor={.85,.65,.25,.17}})
  b.art=texture(b,'ARTWORK'); b.art:SetPoint('TOPLEFT',3,-3); b.art:SetPoint('BOTTOMRIGHT',-3,3)
  local top=texture(b,'OVERLAY',{.025,.02,.017,.68})
  top:SetPoint('TOPLEFT',3,-3); top:SetPoint('TOPRIGHT',-3,-3); top:SetHeight(27)
  b.title=label(b,11,-6,16,'',C.gold,width-26); b.title:SetWordWrap(false)
  b.level=label(b,0,0,13,'',C.white)
  b.level:ClearAllPoints(); b.level:SetPoint('BOTTOMLEFT',11,6); local font,size=b.level:GetFont(); if font then b.level:SetFont(font,size,'OUTLINE') end; b.level:SetShadowColor(0,0,0,1); b.level:SetShadowOffset(1,-1)
- local hl=texture(b,'HIGHLIGHT',{.85,.65,.25,.17}); hl:SetAllPoints(); b:SetScript('OnClick',onClick)
+ b:SetScript('OnClick',onClick)
  return b
 end
 function UI.bossCard(parent,width,height,onClick)
- local b=CreateFrame('Button',nil,parent); b:SetSize(width,height); solid(b,{.105,.09,.075,1}); encounterCard(b)
+ local b=UI.Card(parent,width,height,{hover=false})
  b.sel=b.cardInner('ARTWORK',{.38,.26,.105,.8},1); b.sel:Hide()
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-27,13,'',C.white,width-76); b.name:SetWordWrap(false)
  b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
@@ -303,7 +311,7 @@ function UI.bossCard(parent,width,height,onClick)
  local hl=b.cardInner('HIGHLIGHT',{.9,.7,.3,.14}); b:SetScript('OnClick',onClick); return b
 end
 function UI.lootCard(parent,width,height,onClick)
- local b=CreateFrame('Button',nil,parent); b:SetSize(width,height); solid(b,{.105,.09,.075,1}); encounterCard(b)
+ local b=UI.Card(parent,width,height,{hover=false})
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,13,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,width-96,-13,13,'',C.muted,92)
  local hl=b.cardInner('HIGHLIGHT',{.8,.6,.25,.12})
  b:SetScript('OnEnter',function(self) if self.data and GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.data.id); GameTooltip:Show() end end); b:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
@@ -311,22 +319,21 @@ function UI.lootCard(parent,width,height,onClick)
 end
 function UI.rewardItem(parent)
  local row
-   row=button(parent,8,0,225,48,'',function() end); questBevel(row,12); UI.inset(row.fill,3)
+   row=UI.Card(parent,225,48); row:SetPoint('TOPLEFT',8,0)
    row.icon=texture(row,'ARTWORK'); row.icon:SetSize(40,40); row.icon:SetPoint('LEFT',5,0)
    row.txt=label(row,51,-15,13,'',C.white,166); questFont(row.txt,13)
  return row
 end
 function UI.questCard(parent)
  local row
-   row=button(parent,0,0,277,54,'',function() end); questBevel(row,12); UI.inset(row.fill,3)
+   row=UI.Card(parent,277,54); row:SetPoint('TOPLEFT',0,0)
    row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(media..'QuestChain.tga'); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
    row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,34,-29,13,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-32,0); questFont(row.txt,13); questFont(row.sub,13)
  return row
 end
 function UI.questStep(parent)
  local row
-     row=CreateFrame('Button',nil,parent); row:SetHeight(20)
-     row.fill=texture(row,'BACKGROUND'); row.fill:SetAllPoints()
+     row=UI.Card(parent,235,20,{background={.035,.045,.035,1}})
      row.txt=label(row,5,-2,13,'',C.gold,205); questFont(row.txt,13)
      row.check=checkTexture(row); row.check:SetSize(16,16); row.check:SetPoint('RIGHT',-5,0)
  return row
