@@ -202,45 +202,63 @@ local function questBevel(f,edgeSize)
  rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
  rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
 end
--- Four-unit rounded silhouette; each scan strip is disjoint.
-local function roundedCardLayer(f,layer,color,sub)
- local parts={}
- local function strip(top,bottom,inset)
-  local t=texture(f,layer,color)
-  if sub then t:SetDrawLayer(layer,sub) end
-  t:SetPoint('TOPLEFT',f,'TOPLEFT',inset,-top)
-  t:SetPoint('TOPRIGHT',f,'TOPRIGHT',-inset,-top)
-  if bottom then t:SetPoint('BOTTOMLEFT',f,'BOTTOMLEFT',inset,bottom) else t:SetHeight(1) end
-  parts[#parts+1]=t
- end
- strip(4,4,0)
- for i,inset in ipairs({3,2,1,0}) do
-  strip(i-1,nil,inset)
-  local t=texture(f,layer,color); if sub then t:SetDrawLayer(layer,sub) end
-  t:SetPoint('BOTTOMLEFT',f,'BOTTOMLEFT',inset,i-1); t:SetPoint('BOTTOMRIGHT',f,'BOTTOMRIGHT',-inset,i-1); t:SetHeight(1); parts[#parts+1]=t
- end
- return parts
-end
+-- Draw both silhouettes on the same physical-pixel grid.
 local function encounterCard(f)
  f.fill:Hide()
- local outer=roundedCardLayer(f,'BACKGROUND',{.43,.33,.21,1})
- local function inner(layer,color,sub)
+ local function pixel()
+  local h
+  if GetPhysicalScreenSize then local _,ph=GetPhysicalScreenSize(); h=ph end
+  if not h or h<=0 then h=768 end
+  local scale=f:GetEffectiveScale()
+  return 768/h/(scale>0 and scale or 1)
+ end
+ local layouts={}
+ local function shape(layer,color,sub,inner)
   local parts={}
-  local function add(inset,offset,edge,center)
-   local t=texture(f,layer,color); if sub then t:SetDrawLayer(layer,sub) end
-   t:SetPoint(edge..'LEFT',f,edge..'LEFT',inset,edge=='TOP' and -offset or offset)
-   t:SetPoint(edge..'RIGHT',f,edge..'RIGHT',-inset,edge=='TOP' and -offset or offset)
-   if center then t:SetPoint('BOTTOMLEFT',f,'BOTTOMLEFT',inset,4) else t:SetHeight(1) end
+  local function add()
+   local t=texture(f,layer,color)
+   if sub then t:SetDrawLayer(layer,sub) end
+   if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(true) end
+   if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
    parts[#parts+1]=t
+   return t
   end
-  add(1,4,'TOP',true)
-  for i,inset in ipairs({3,2,1}) do add(inset,i,'TOP'); add(inset,i,'BOTTOM') end
+  local middle=add()
+  local top,bottom={},{}
+  for i=1,4 do top[i]=add(); bottom[i]=add() end
+  local function layout()
+   local p=pixel()
+   local edge=inner and p or 0
+   local function anchor(t,inset,offset,isBottom)
+    local a=isBottom and 'BOTTOM' or 'TOP'
+    local y=isBottom and offset or -offset
+    t:ClearAllPoints()
+    t:SetPoint(a..'LEFT',f,a..'LEFT',inset,y)
+    t:SetPoint(a..'RIGHT',f,a..'RIGHT',-inset,y)
+    t:SetHeight(p)
+   end
+   middle:ClearAllPoints()
+   middle:SetPoint('TOPLEFT',f,'TOPLEFT',edge,-4*p)
+   middle:SetPoint('BOTTOMRIGHT',f,'BOTTOMRIGHT',-edge,4*p)
+   for i=1,4 do
+    local inset=(4-i)*p
+    if inner then inset=inset+p end
+    anchor(top[i],inset,(i-1)*p,false)
+    anchor(bottom[i],inset,(i-1)*p,true)
+   end
+   if inner then top[1]:Hide(); bottom[1]:Hide() end
+  end
+  layouts[#layouts+1]=layout
+  layout()
   return {SetColorTexture=function(_,...) for _,t in ipairs(parts) do t:SetColorTexture(...) end end,
-   Show=function() for _,t in ipairs(parts) do t:Show() end end,
+   Show=function() for i,t in ipairs(parts) do if not inner or (i~=2 and i~=3) then t:Show() end end end,
    Hide=function() for _,t in ipairs(parts) do t:Hide() end end}
  end
+ shape('BACKGROUND',{.43,.33,.21,1},nil,false)
+ local function inner(layer,color,sub) return shape(layer,color,sub,true) end
  f.fill=inner('ARTWORK',{.105,.09,.075,1},0)
  f.cardInner=inner
+ f:HookScript('OnShow',function() for _,layout in ipairs(layouts) do layout() end end)
 end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
