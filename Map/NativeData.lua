@@ -1,6 +1,23 @@
--- Pilot data from ForeverDungeonRoutes 1.8.3, Data/Minimaps.lua and Data/DefaultRoutes.lua.
--- Upstream GPL-3.0-or-later; route source credited upstream to aetherflask.com.
+-- GPL-3.0-or-later; source: ForeverDungeonRoutes 0f60135f3a877b48b5830722276c7ac119e088fc
 local _,D=...
-D.NativeMaps={["Ragefire Chasm"]={floors={{label="Ragefire Chasm",id=213,tiles={
-{213057,547.48,231.74,173.59,173.59,0},{213059,547.48,405.32,173.59,173.59,0},{213058,721.06,231.74,173.59,173.59,0},{213060,721.06,405.32,173.59,173.59,0},{213056,620.52,144.05,86.79,173.59,0},{213064,253.34,272.63,173.59,173.59,0},{213066,253.34,446.22,173.59,173.59,0},{213065,426.92,272.63,173.59,173.59,0},{213067,426.92,446.22,173.59,173.59,0},{213074,603.46,31.06,173.59,173.59,0},{213061,469.24,139.7,173.59,173.59,1},{213062,240.7,478.56,173.59,173.59,0},{213063,414.29,478.56,173.59,173.59,0}
-}}},bosses={{name="Oggleflint",floor=1,x=.6953,y=.6484},{name="Taragaman the Hungerer",floor=1,x=.4072,y=.5737},{name="Bazzalan",floor=1,x=.4199,y=.8635},{name="Jergosh the Invoker",floor=1,x=.3418,y=.8167}},paths={[1]={{pts={0.6103,0.0701,0.6676,0.0869,0.6778,0.0944,0.6801,0.0981,0.682,0.1058,0.6805,0.1236,0.6642,0.2116,0.66,0.2476,0.6563,0.3267,0.654,0.43,0.6626,0.5299,0.6651,0.5499,0.6726,0.5837,0.6923,0.6407,0.6932,0.6456,0.6916,0.6549,0.6859,0.6639,0.6767,0.6736,0.6654,0.6831,0.6517,0.6919,0.6352,0.6952,0.6186,0.6944,0.6139,0.6925,0.6089,0.6862,0.6043,0.6698,0.6032,0.6606,0.6001,0.6112,0.5996,0.5784,0.6025,0.519,0.5985,0.4583,0.5965,0.3312,0.5948,0.3262,0.5904,0.3193,0.5818,0.3124,0.5583,0.3047,0.5489,0.3054,0.5445,0.3093,0.5373,0.3193,0.53,0.3385,0.5203,0.3729,0.4927,0.4863,0.4888,0.5082,0.4871,0.5269,0.4868,0.5892,0.4855,0.6046,0.4816,0.6064,0.4722,0.6068,0.4537,0.6041,0.4447,0.5995,0.427,0.5855,0.4142,0.5775,0.3502,0.5521,0.3378,0.5488,0.3243,0.5515,0.3,0.5683,0.293,0.5757,0.2848,0.5927,0.2726,0.6311,0.2667,0.6619,0.2669,0.6946,0.2734,0.7444,0.2689,0.7996,0.2687,0.8263,0.2698,0.8392,0.2775,0.8524,0.2938,0.8724,0.3154,0.8946,0.3301,0.9056,0.3436,0.91,0.3547,0.9109,0.3693,0.9097,0.3909,0.905,0.3985,0.9014,0.4038,0.8958,0.4162,0.8701,0.4172,0.8652,0.4144,0.8538,0.4108,0.8473,0.4041,0.8411,0.3943,0.8352,0.3418,0.8167}}}}}}
+local S=D.RouteSource
+D.NativeMaps={}
+local aliases={["The Hall of Thanes"]="Hall of Thanes",["Deadmines"]="The Deadmines",["Stormwind Stockade"]="The Stockade",["The Drowned City"]="The Drowned City",["The Shaper's Terrace"]="Shaper's Terrace",["The Barrow Deeps"]="Barrow Deeps"}
+for _,d in ipairs(S.Dungeons) do
+ local m={floors={},bosses={},paths={},links={},notes={}}
+ local indices={}
+ for i,id in ipairs(d.floors) do
+  local f=S.Floors[id] or {}
+  indices[id]=i
+  m.floors[i]={id=id,label=f.nameCN or f.name,tiles=S.MinimapArt[id],paper=f.tiles}
+ end
+ local route=S.DefaultRoutes[d.key]
+ if route then
+  for _,p in ipairs(route.paths or {}) do local i=indices[p.floor]; if i then m.paths[i]=m.paths[i] or {}; table.insert(m.paths[i],p) end end
+  for _,p in ipairs(route.stops or {}) do local i=indices[p.floor]; if i then m.bosses[#m.bosses+1]={floor=i,x=p.x,y=p.y,name=p.name,ids=p.encounters,kind=p.kind,note=p.noteCN or p.note} end end
+  for _,p in ipairs(route.links or {}) do if indices[p.floor] and indices[p.to] then m.links[#m.links+1]={floor=indices[p.floor],to=indices[p.to],x=p.x,y=p.y,label=p.label} end end
+ end
+ D.NativeMaps[d.name]=m; D.NativeMaps[d.key]=m
+ if aliases[d.name] then D.NativeMaps[aliases[d.name]]=m end
+end
+D.RouteSource=nil

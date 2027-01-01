@@ -1,3 +1,7 @@
+## Dual map modes
+
+- Import pinned Routes floor, tile and route data; switch satellite and native parchment with matching route coordinates. Legacy parchment fallback retained. Custom artwork not copied; client validation pending.
+
 ## Model viewer docking and drag lock
 
 - Join the two outer borders at their seven-unit outsets; lock drag to the dominant axis after a five-unit threshold until release.

@@ -9,3 +9,6 @@
 使用附带的 [Lua 导入脚本](tools/import-catalogue.lua) 重建目录。第一个参数指向上述 Routes 版本的 `Data`，第二个参数指向上述 ForeverDB 提交的 `ForeverDB`，第三个参数为 `Data/Catalogue.lua`。数据文件随插件直接加载。源插件及导入器只在开发重建数据时使用。
 
 目录封面可读取本机安装的 ExehnTV ForeverDungeonJournal 的 `Media` 路径。贴图留在原安装目录，DungeonLedger 的目录数据独立加载。[DungeonJournal](https://www.curseforge.com/wow/addons/dungeonjournal)
+
+
+Map data: ForeverDungeonRoutes commit 0f60135f3a877b48b5830722276c7ac119e088fc (GPL-3.0-or-later). Upstream route attribution retained in source headers. Picture metadata only; no separately licensed artwork copied.

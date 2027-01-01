@@ -33,6 +33,11 @@ Resources\Core.lua
 Resources\Assets.lua
 UI\Components.lua
 UI\ModelViewer.lua
+Data\Routes\Dungeons.lua
+Data\Routes\Floors.lua
+Data\Routes\Minimaps.lua
+Data\Routes\DefaultRoutes.lua
+Data\Routes\Pictures.lua
 Map\NativeData.lua
 Map\Renderer.lua
 UI.lua

@@ -221,6 +221,7 @@ openBoss=function(b)
 end
 local mode='bosses'
 local mapFloor=1
+local mapPaper=false
 local function questField(q,k)
  return D.Locale.Quest(q,k)
 end
@@ -431,13 +432,14 @@ local function showQuests(keep)
 end
 local function showMap()
  local p=detail.mapPanel; local legacy=D.DUNGEON_MAPS and D.DUNGEON_MAPS[selectedInstance.name]
- local native=D.NativeMaps[selectedInstance.name]; local data=native or legacy
+ local native=D.NativeMaps[selectedInstance.key] or D.NativeMaps[selectedInstance.name]; local data=native or legacy
  D.MapRenderer.Clear(p)
  local floors=data and data.floors or {}; clear(p.markers); clear(p.lines or {}); p.art:Hide()
  mapFloor=math.max(1,math.min(mapFloor,#floors)); local f=floors[mapFloor]
  p.status:SetText(f and (L('楼层 ','Floor ')..mapFloor..' / '..#floors..(f.label and '  '..f.label or '')) or L('暂无地图资源','No map available'))
  if not f then return end
- local nativeShown=native and D.MapRenderer.Draw(p,f)
+ local nativeShown=native and D.MapRenderer.Draw(p,f,mapPaper)
+ if not nativeShown and native and not legacy then nativeShown=D.MapRenderer.Draw(p,f,not mapPaper) end
  if not nativeShown then
   data=legacy; f=data and data.floors[mapFloor]
   if not f then return end
@@ -473,7 +475,7 @@ local function showMap()
  for _,m in ipairs(data.bosses or {}) do
   if (m.floor or 1)==mapFloor and m.x and m.y then
    local boss
-   for _,v in ipairs(selectedInstance.bosses) do if v.name==m.name then boss=v; break end end
+   for _,v in ipairs(selectedInstance.bosses) do local match=v.name==m.name; for _,id in ipairs(m.ids or {}) do if v.id==id then match=true end end; if match then boss=v; break end end
    if boss then
     n=n+1; local row=p.markers[n]
     if not row then row=UI.mapMarker(p.holder); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
@@ -550,6 +552,7 @@ function D.init()
  local ql=panel(detail,0,-80,310,437); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,367); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,10); UI.inset(b.fill,3); local t=UI.icon(b,31,D.Resources.Texture(side)); t:SetPoint('CENTER'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
  local qr=panel(detail,320,-80,522,437); questBevel(qr,12); UI.inset(qr.fill,4); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-60,498,365); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPRIGHT',-12,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(22,22); qr.class:SetPoint('TOPLEFT',210,-29); qr.level=label(qr,16,-33,12,'',ink); questFont(qr.level,12); qr.share=button(qr,382,-10,90,26,L('共享','Share'),function() end); questBevel(qr.share,10); UI.inset(qr.share.fill,3); qr.share:SetScript('OnClick',function(self) local index=shareIndex(self.quest); if not index then return end; if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(self.quest.id) elseif SelectQuestLogEntry then SelectQuestLogEntry(index) else return end; if QuestLogPushQuest then QuestLogPushQuest() end end); local line=texture(qr,'ARTWORK',{.38,.24,.12,.32}); line:SetPoint('TOPLEFT',12,-53); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,17,'',C.gold); tint(qr.rewardLabel,{.94,.75,.29}); qr.rewardLabel:SetShadowColor(.27,.15,.04,1); qr.rewardLabel:SetShadowOffset(1,-1); qr.summary=label(qr.scroll.child,8,0,14,'',ink,466); questFont(qr.summary,14); qr.sections={}; for i=1,3 do local head=label(qr.scroll.child,8,0,14,'',{.52,.33,.11}); local body=label(qr.scroll.child,8,0,14,'',ink,466); body:SetWordWrap(true); questFont(head,14); questFont(body,14); qr.sections[i]={head=head,body=body} end; qr.locations={}; for i=1,2 do local b=UI.locationButton(qr.scroll.child); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(350); local rewardEvents=CreateFrame('Frame'); rewardEvents:RegisterEvent('GET_ITEM_INFO_RECEIVED'); rewardEvents:SetScript('OnEvent',function(_,_,id,ok) if ok and qr:IsVisible() then for _,row in ipairs(qr.rewards) do if row:IsShown() and row.itemID==id then updateReward(row) end end end end); qr:Hide()
  local mp=panel(detail,0,-80,842,437); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
+ button(mp,650,-6,175,28,L('卫星 / 羊皮纸','Satellite / Parchment'),function() mapPaper=not mapPaper; showMap() end)
  mp.holder=UI.container(mp,136,-46,570,380); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
