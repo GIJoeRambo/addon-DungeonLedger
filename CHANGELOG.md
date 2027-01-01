@@ -1,3 +1,7 @@
+## Model viewer docking and drag lock
+
+- Join the two outer borders at their seven-unit outsets; lock drag to the dominant axis after a five-unit threshold until release.
+
 ## Refine encounter model viewer
 
 - Restore native 3D detail portrait; share main window border; use boss name as title; add vertical model panning when supported.

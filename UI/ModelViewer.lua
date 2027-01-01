@@ -13,11 +13,11 @@ local function place()
  local roomL=left*scale-8
  local side=roomR>=300*scale or roomR>=roomL
  local room=side and roomR or roomL
- f:SetWidth(math.max(120,math.min(300,room/scale-24)))
+ f:SetWidth(math.max(120,math.min(300,room/scale-22)))
  f:SetHeight(owner:GetHeight())
  f:ClearAllPoints()
- if side then f:SetPoint("TOPLEFT",owner,"TOPRIGHT",16,0)
- else f:SetPoint("TOPRIGHT",owner,"TOPLEFT",-16,0) end
+ if side then f:SetPoint("TOPLEFT",owner,"TOPRIGHT",14,0)
+ else f:SetPoint("TOPRIGHT",owner,"TOPLEFT",-14,0) end
 end
 function V.Hide()
  if not f then return end
@@ -45,19 +45,26 @@ local function create(parent)
   model=m; model:SetAllPoints(viewport); model:EnableMouse(true); model:EnableMouseWheel(true)
   model:SetScript("OnMouseDown",function(self,button)
    if button~="LeftButton" or not self.SetFacing then return end
-   self.dragX,self.dragY=GetCursorPosition(); self.dragFacing=self.facing or 0; self.dragZ=self.panZ or 0
+   self.dragX,self.dragY=GetCursorPosition(); self.dragFacing=self.facing or 0; self.dragZ=self.panZ or 0; self.dragAxis=nil
    self:SetScript("OnUpdate",function(s)
     local x,y=GetCursorPosition()
-    s.facing=s.dragFacing+(x-s.dragX)*.008
-    s:SetFacing(s.facing)
-    if s.SetPosition then
-     local z=math.max(-3,math.min(3,s.dragZ+(y-s.dragY)/s:GetEffectiveScale()*.006))
+    local dx,dy=x-s.dragX,y-s.dragY
+    local scale=s:GetEffectiveScale()
+    if not s.dragAxis then
+     if math.max(math.abs(dx),math.abs(dy))<5*scale then return end
+     s.dragAxis=math.abs(dx)>=math.abs(dy) and "horizontal" or "vertical"
+    end
+    if s.dragAxis=="horizontal" then
+     s.facing=s.dragFacing+dx*.008
+     s:SetFacing(s.facing)
+    elseif s.SetPosition then
+     local z=math.max(-3,math.min(3,s.dragZ+dy/scale*.006))
      local ok=pcall(s.SetPosition,s,0,0,z)
      if ok then s.panZ=z end
     end
    end)
   end)
-  local function stop(self) self:SetScript("OnUpdate",nil); self.dragX=nil end
+  local function stop(self) self:SetScript("OnUpdate",nil); self.dragX=nil; self.dragY=nil; self.dragAxis=nil end
   model:SetScript("OnMouseUp",stop)
   model:SetScript("OnHide",stop)
   model:SetScript("OnMouseWheel",function(self,delta)
