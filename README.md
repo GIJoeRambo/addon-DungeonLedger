@@ -9,3 +9,8 @@
 - 小地图按钮左键打开完整窗口，右键打开迷你窗口。数据和窗口位置按角色保存。
 
 需求与阶段边界见 [REQUIREMENTS.md](REQUIREMENTS.md)，数据来源见 [THIRD_PARTY.md](THIRD_PARTY.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+
+
+## Encounter model viewer
+
+Click a real boss row to open the attached native PlayerModel viewer. It closes on navigation or main-window hide; missing display IDs show an unavailable message. Rotation is active only while dragging; zoom uses the client model scale. Client validation pending.

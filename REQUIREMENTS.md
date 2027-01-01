@@ -18,3 +18,8 @@
 - 收益按运行统计实际拾取金币和入包物品，以及声望阵营、数值、普通怪物和首领击杀数。记录物品名、品质、数量和 NPC 出售价。不可出售价值为零，未读到价格记为未知。后续出售、消耗或丢弃不回写原记录。交易、拍卖和售卖金币排除在拾取收入之外。
 - 迷你窗口显示计时、最快与平均成绩、首领进度、目标掉落、金币及物品估值、声望和小怪数，并可切换迷你路线图。完整窗口与迷你窗口一键互换，各自记忆位置与大小。迷你窗口进本显示、离本隐藏。
 - 小地图按钮、`/dl`、`/dlmini` 和窗口锁定。简中及英文。角色独立存储，无插件运行依赖、网络通信、玩家数据上传、实时玩家或队友定位、路线编辑或分享。
+
+
+## Encounter model viewer
+
+Click a real boss row to open the attached native PlayerModel viewer. It closes on navigation or main-window hide; missing display IDs show an unavailable message. Rotation is active only while dragging; zoom uses the client model scale. Client validation pending.

@@ -1,3 +1,7 @@
+## Encounter model viewer
+
+- Clicking an encounter opens a reusable native full-body model side panel. Restore the detail portrait to native 2D; hide viewer on navigation and window close. Client camera behavior requires validation.
+
 ## Reduce duplicate catalogue loading
 
 - Load validated generated catalogue first and skip legacy catalogue allocation when available. Retain auxiliary source tables for compatibility. CI publishes the validated snapshot.

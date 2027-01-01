@@ -21,3 +21,8 @@
 ## 建议架构
 
 先维持现有入口。经讨论确认后，引入有来源标记的静态数据层和独立的客户端 API 适配层，由两级 UI 读取统一数据。统计层随后拆分为运行生命周期和事件采集，保留旧存档读取路径。地图层待布局确认后接入，只读楼层、路径和进度数据。首批验证可用一个经典地下城和一个 Forever 新增地下城，覆盖原生封面、首领别名、物品缓存及缺失掉率。
+
+
+## Encounter model viewer
+
+Click a real boss row to open the attached native PlayerModel viewer. It closes on navigation or main-window hide; missing display IDs show an unavailable message. Rotation is active only while dragging; zoom uses the client model scale. Client validation pending.

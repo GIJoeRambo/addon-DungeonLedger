@@ -32,6 +32,7 @@ Data\JournalPaths.lua
 Resources\Core.lua
 Resources\Assets.lua
 UI\Components.lua
+UI\ModelViewer.lua
 Map\NativeData.lua
 Map\Renderer.lua
 UI.lua
