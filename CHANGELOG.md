@@ -1,3 +1,7 @@
+## Experimental client model portraits
+
+- Reuse PlayerModel frames for eligible boss display IDs, retain static texture underneath and preserve custom icons. Client framing and layer verification pending.
+
 ## Resource service foundation
 
 - Centralize texture resolution, item icons, portrait and cover selection, map assets and texture fallback. Preserve bundled art and existing visual layout pending client validation.

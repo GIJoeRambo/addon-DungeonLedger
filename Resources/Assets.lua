@@ -41,3 +41,39 @@ function R.Map(f)
   if base then return R.Local('Maps\\'..base..'.blp') end
  end
 end
+
+-- Model frames are owned by their UI row and reused on subsequent selections.
+local models=setmetatable({}, {__mode='k'})
+function R.HidePortraitModel(texture)
+ local model=models[texture]
+ if model then model.dlReady=false; model:Hide() end
+end
+function R.ShowPortraitModel(texture,boss)
+ R.HidePortraitModel(texture)
+ local id=tonumber(boss.displayID)
+ if not id or id<=0 or boss.trash or boss.recipeTab or boss.customIcon then return false end
+ local parent=texture:GetParent()
+ if not parent then return false end
+ local model=models[texture]
+ if not model then
+  local ok,value=pcall(CreateFrame,'PlayerModel',nil,parent)
+  if not ok or not value then return false end
+  model=value; models[texture]=model
+  model:SetAllPoints(texture)
+  model:SetFrameLevel(parent:GetFrameLevel())
+  model:EnableMouse(false)
+ end
+ model.dlReady=false
+ local ok,result=pcall(function()
+  model:ClearModel()
+  local loaded=model:SetDisplayInfo(id)
+  if loaded==false then return false end
+  if model.SetPortraitZoom then model:SetPortraitZoom(1) end
+  if model.SetFacing then model:SetFacing(0) end
+  return true
+ end)
+ if not ok or not result then model:Hide(); return false end
+ model.dlReady=true
+ if texture:IsShown() then model:Show() end
+ return true
+end
