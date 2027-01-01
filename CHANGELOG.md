@@ -1,3 +1,7 @@
+## Feature UI migration
+
+- Route map marker and overlay, detail portrait, quest location button, minimap launcher and repeated inset/grid layout through shared components. Keep event and feature callbacks in UI.lua. Client verification pending.
+
 ## Composite UI widgets
 
 - Extract gallery, encounter, loot, quest and reward widgets, tabs, input and grid layout into the shared component module. Preserve page data and existing layout parameters. Client verification pending.

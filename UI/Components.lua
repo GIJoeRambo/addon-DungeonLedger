@@ -311,14 +311,14 @@ function UI.lootCard(parent,width,height,onClick)
 end
 function UI.rewardItem(parent)
  local row
-   row=button(parent,8,0,225,48,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row=button(parent,8,0,225,48,'',function() end); questBevel(row,12); UI.inset(row.fill,3)
    row.icon=texture(row,'ARTWORK'); row.icon:SetSize(40,40); row.icon:SetPoint('LEFT',5,0)
    row.txt=label(row,51,-15,13,'',C.white,166); questFont(row.txt,13)
  return row
 end
 function UI.questCard(parent)
  local row
-   row=button(parent,0,0,277,54,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row=button(parent,0,0,277,54,'',function() end); questBevel(row,12); UI.inset(row.fill,3)
    row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(media..'QuestChain.tga'); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
    row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,34,-29,13,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-32,0); questFont(row.txt,13); questFont(row.sub,13)
  return row
@@ -349,4 +349,28 @@ function UI.inset(t,p)
 end
 function UI.icon(parent,size,asset,layer)
  local t=texture(parent,layer or 'ARTWORK'); t:SetSize(size,size); if asset then image(t,asset) end; return t
+end
+
+function UI.detailPortrait(parent,target)
+ target.bossIcon=texture(parent,'ARTWORK'); target.bossIcon:SetSize(60,60); target.bossIcon:SetPoint('TOPLEFT',16,-10); target.bossDragon=texture(parent,'OVERLAY'); target.bossDragon:SetSize(77,77); target.bossDragon:SetPoint('CENTER',target.bossIcon); target.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); target.bossBadge=parent:CreateTexture(nil,'OVERLAY',nil,6); target.bossBadge:SetSize(30,30); target.bossBadge:SetPoint('CENTER',target.bossIcon,'BOTTOMLEFT',9,5); target.bossBadge:SetTexture(media..'BossLevelBadge.tga'); target.bossLevel=parent:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); target.bossLevel:SetPoint('CENTER',target.bossBadge); target.bossLevel:SetTextColor(1,1,1); 
+end
+
+function UI.mapMarker(parent)
+ local row
+ row=CreateFrame('Button',nil,parent); row:SetSize(30,30); row.icon=texture(row,'ARTWORK'); row.icon:SetAllPoints(); row.dragon=texture(row,'OVERLAY'); row.dragon:SetSize(46.5,46.5); row.dragon:SetPoint('CENTER'); row.dragon:SetTexture('Interface\\Minimap\\MiniMap-TrackingBorder'); row.dragon:SetTexCoord(0,.6,0,.6); 
+ return row
+end
+
+function UI.locationButton(parent)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(20,20); b:SetNormalTexture('Interface\\Minimap\\Tracking\\None'); b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square'); 
+ return b
+end
+
+function UI.minimapButton(parent)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(30,30); b:SetPoint('BOTTOMLEFT',-5,0); b:SetNormalTexture('Interface\\Icons\\INV_Misc_Book_09'); b:RegisterForClicks('LeftButtonUp','RightButtonUp'); 
+ return b
+end
+
+function UI.overlay(parent,level)
+ local f=CreateFrame('Frame',nil,parent); f:SetAllPoints(parent); f:SetFrameLevel(parent:GetFrameLevel()+level); f:EnableMouse(false); return f
 end
