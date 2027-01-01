@@ -1,3 +1,7 @@
+## Shared UI components
+
+- Extract existing native UI primitives, window controls, scroll views, card rendering and shared colors into UI/Components.lua. Preserve existing layouts and callbacks; client verification pending.
+
 ## Data integration update
 
 - Load quest maps, chains, rewards and shareability before applying the supplied journal updates, then adapt the final database. Reference event registrations are suppressed.

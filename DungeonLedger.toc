@@ -26,4 +26,5 @@ UI\ThemeData.lua
 Journal.lua
 Data\JournalMaps.lua
 Data\JournalPaths.lua
+UI\Components.lua
 UI.lua
