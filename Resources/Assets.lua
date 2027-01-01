@@ -95,7 +95,7 @@ function R.PortraitBackground(texture,color)
  end
  mask:SetFrameLevel(model:GetFrameLevel()+1)
  local w,h=model:GetWidth(),model:GetHeight()
- local radius=math.min(texture:GetWidth(),texture:GetHeight())/2
+ local radius=math.min(texture:GetWidth(),texture:GetHeight())*.43
  local n=40
  for i=1,n do
   local y=(i-.5)*h/n-h/2
