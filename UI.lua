@@ -343,11 +343,37 @@ local function showMap()
   end
  end
 end
+local function styleModeTab(b,active)
+ b.active=active
+ paint(b.fill,active and {.39,.235,.075,1} or {.10,.085,.065,1})
+ b.rim:SetAlpha(active and 1 or .42)
+ b.shine:SetAlpha(active and .85 or .12)
+ b.caption:SetTextColor(active and 1 or .78,active and .88 or .67,active and .57 or .46)
+ b.icon:SetAlpha(active and 1 or .83)
+end
+local function modeTab(parent,x,txt,kind)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(96,32); b:SetPoint('TOPLEFT',x,-21)
+ solid(b,{.10,.085,.065,1})
+ b.rim=texture(b,'BORDER',{.88,.65,.30,1}); b.rim:SetAllPoints()
+ local inner=texture(b,'ARTWORK',{.10,.085,.065,1}); inner:SetPoint('TOPLEFT',1,-1); inner:SetPoint('BOTTOMRIGHT',-1,1); b.fill=inner
+ b.shine=texture(b,'OVERLAY',{1,.78,.38,1}); b.shine:SetPoint('BOTTOMLEFT',4,2); b.shine:SetPoint('BOTTOMRIGHT',-4,2); b.shine:SetHeight(2)
+ b.icon=texture(b,'OVERLAY'); b.icon:SetSize(24,24); b.icon:SetPoint('LEFT',5,0)
+ if kind=='map' then b.icon:SetTexture('Interface\\Icons\\Ability_Spy'); b.icon:SetTexCoord(.07,.93,.07,.93)
+ elseif kind=='bosses' then b.icon:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_8')
+ else b.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon'); if b.icon.SetAtlas then pcall(b.icon.SetAtlas,b.icon,'QuestNormal',false) end end
+ b.caption=label(b,0,0,13,txt,C.gold); b.caption:ClearAllPoints(); b.caption:SetPoint('CENTER',10,0); b.caption:SetShadowColor(0,0,0,1); b.caption:SetShadowOffset(1,-1)
+ local hl=texture(b,'HIGHLIGHT',{1,.76,.32,.16}); hl:SetAllPoints()
+ b:SetScript('OnEnter',function(self) self.rim:SetAlpha(1); self.shine:SetAlpha(1) end)
+ b:SetScript('OnLeave',function(self) styleModeTab(self,self.active) end)
+ b:SetScript('OnMouseDown',function(self) self.icon:SetPoint('LEFT',6,-1); self.caption:SetPoint('CENTER',11,-1) end)
+ b:SetScript('OnMouseUp',function(self) self.icon:SetPoint('LEFT',5,0); self.caption:SetPoint('CENTER',10,0) end)
+ styleModeTab(b,false); return b
+end
 local function switchMode(nextMode)
  mode=nextMode
  detail.left:SetShown(mode=='bosses'); detail.right:SetShown(mode=='bosses')
  detail.questLeft:SetShown(mode=='quests'); detail.questRight:SetShown(mode=='quests'); detail.mapPanel:SetShown(mode=='map')
- for k,b in pairs(detail.tabs) do paint(b.fill,k==mode and {.38,.26,.105,1} or {.15,.115,.075,1}) end
+ for k,b in pairs(detail.tabs) do styleModeTab(b,k==mode) end
  if mode=='quests' then showQuests() elseif mode=='map' then showMap() elseif selectedBoss then renderItems(false) end
 end
 openInstance=function(d)
@@ -399,9 +425,9 @@ function D.init()
  local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
  local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(60,60); detail.bossIcon:SetPoint('TOPLEFT',16,-10); detail.bossDragon=texture(right,'OVERLAY'); detail.bossDragon:SetSize(77,77); detail.bossDragon:SetPoint('CENTER',detail.bossIcon); detail.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); detail.bossBadge=right:CreateTexture(nil,'OVERLAY',nil,6); detail.bossBadge:SetSize(30,30); detail.bossBadge:SetPoint('CENTER',detail.bossIcon,'BOTTOMLEFT',9,5); detail.bossBadge:SetTexture(media..'BossLevelBadge.tga'); detail.bossLevel=right:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); detail.bossLevel:SetPoint('CENTER',detail.bossBadge); detail.bossLevel:SetTextColor(1,1,1); detail.bossTitle=label(right,94,-27,19,'',C.gold,460); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,370,-79,15,'',C.muted,194); detail.lootStatus:SetJustifyH('RIGHT'); label(right,15,-105,11,L('物品名称','Item'),C.muted); label(right,339,-105,11,L('类别','Category'),C.muted); label(right,462,-105,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-125,565,308)
  detail.title:SetWidth(490); detail.tabs={}
- detail.tabs.map=button(banner,518,-22,96,30,L('地图','Map'),function() switchMode('map') end)
- detail.tabs.bosses=button(banner,622,-22,96,30,L('首领','Bosses'),function() switchMode('bosses') end)
- detail.tabs.quests=button(banner,726,-22,96,30,L('任务','Quests'),function() switchMode('quests') end)
+ detail.tabs.map=modeTab(banner,518,L('地图','Map'),'map'); detail.tabs.map:SetScript('OnClick',function() switchMode('map') end)
+ detail.tabs.bosses=modeTab(banner,622,L('首领','Bosses'),'bosses'); detail.tabs.bosses:SetScript('OnClick',function() switchMode('bosses') end)
+ detail.tabs.quests=modeTab(banner,726,L('任务','Quests'),'quests'); detail.tabs.quests:SetScript('OnClick',function() switchMode('quests') end)
  local ql=panel(detail,0,-80,252,442); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,5,-55,242,380); ql:Hide()
  local qr=panel(detail,262,-80,580,442); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,7,-50,565,382); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,530); qr.body:SetWordWrap(true); qr:Hide()
  local mp=panel(detail,0,-80,842,442); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
