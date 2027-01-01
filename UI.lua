@@ -474,7 +474,7 @@ local function showQuests(keep)
    row:SetScript('OnClick',function(self) questSelected=self.quest; questExpanded=self.parentQuest or self.quest; showQuests(true) end); p.rows[i]=row
   end
   row.quest=q; row.parentQuest=parent; row.chain:SetShown(not child and D.QUEST_PREREQ_CHAINS and #(D.QUEST_PREREQ_CHAINS[q.id] or {})>0 or false); local completed=questDone(q)
-  paint(row.fill,(q==questSelected or (questSelected and q.id==questSelected.id)) and (theme and theme.rowSelected or {.38,.26,.105,1}) or (theme and theme.row or C.panel))
+  paint(row.fill,(q==questSelected or q==questExpanded or (questSelected and q.id==questSelected.id)) and (theme and theme.rowSelected or {.38,.26,.105,1}) or (theme and theme.row or C.panel))
   if row.questRim then row.questRim:SetBackdropBorderColor(completed and .38 or .57,completed and 1 or .40,completed and .30 or .22,1) end
   tint(row.txt,completed and {.35,.85,.3} or C.gold); row.check:SetShown(completed); classIcon(row.class,q)
   row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
@@ -505,7 +505,7 @@ local function showQuests(keep)
     end
     row.quest=child; row.parentQuest=q; row:SetFrameLevel(parentRow:GetFrameLevel()+3)
     row:ClearAllPoints(); row:SetPoint('TOPLEFT',30,-base-(n-1)*20); row:SetWidth(p.scroll.width-42)
-    paint(row.fill,questSelected==child and (theme and theme.rowSelected or C.panel) or {.035,.045,.035,1})
+    paint(row.fill,(questSelected and questSelected.id==child.id) and (theme and theme.rowSelected or {.38,.26,.105,1}) or {.035,.045,.035,1})
     row.txt:SetText(n..'. '..(questField(child,'name') or '')); tint(row.txt,questDone(child) and {.35,.85,.3} or C.gold); row.check:SetShown(questDone(child)); row:Show()
    end
    parentRow:SetHeight(54+#steps*20+8)
