@@ -43,7 +43,7 @@ local function frame(w,h,key)
 end
 local function scroll(parent,x,y,w,h)
  local s=CreateFrame('ScrollFrame',nil,parent); s:SetSize(w-13,h); s:SetPoint('TOPLEFT',x,y); s:EnableMouseWheel(true)
- local child=CreateFrame('Frame',nil,s); child:SetSize(w-13,h); s:SetScrollChild(child)
+ local child=CreateFrame('Frame',nil,s); child:SetSize(w-13,h); child:SetPoint('TOPLEFT',s,'TOPLEFT'); s:SetScrollChild(child); child:SetFrameLevel(s:GetFrameLevel()+1)
  local bar=CreateFrame('Slider',nil,parent); bar:SetPoint('TOPLEFT',x+w-9,y+2); bar:SetSize(8,h-4); bar:SetOrientation('VERTICAL'); bar:SetMinMaxValues(0,1); bar:SetValueStep(1); bar:SetValue(0); solid(bar,{.12,.10,.08,1}); bar:SetThumbTexture('Interface\\Buttons\\UI-ScrollBar-Knob'); local thumb=bar:GetThumbTexture(); if thumb then thumb:SetSize(12,20) end
  bar:SetScript('OnValueChanged',function(_,v) s:SetVerticalScroll(v) end)
  s:SetScript('OnMouseWheel',function(_,delta) local a,b=bar:GetMinMaxValues(); bar:SetValue(math.max(a,math.min(b,bar:GetValue()-delta*80))) end)
@@ -78,7 +78,7 @@ local function cover(t,instance)
   t:SetTexture(nil)
   local loaded=t:SetTexture('Interface\\AddOns\\DungeonLedger\\Media\\'..file)
   if loaded~=false and t:GetTexture() then
-   t:SetTexCoord(0,1,.06,.94)
+   t:SetTexCoord(.03,.97,.27,.73)
    return true
   end
  end
@@ -86,7 +86,10 @@ local function cover(t,instance)
  if not asset and instance.raid then asset='Interface\\AddOns\\DungeonLedger\\Media\\RaidSkullIcon.tga' end
  if type(asset)=='string' then asset=asset:gsub('ForeverDungeonJournal','DungeonLedger') end
  image(t,asset,'Interface\\Icons\\INV_Misc_Book_09')
- if coords then t:SetTexCoord(unpack(coords)) else t:SetTexCoord(0,1,.17,.83) end
+ if coords then
+  local l,r,top,bottom=unpack(coords); local mid=(top+bottom)/2; local half=(bottom-top)*.34
+  t:SetTexCoord(l,r,mid-half,mid+half)
+ else t:SetTexCoord(.03,.97,.32,.76) end
  return true
 end
 local function portrait(t,boss)
@@ -114,7 +117,7 @@ local function reps(r) local t={}; for k,v in pairs(r and r.rep or {}) do t[#t+1
 local function show(f) if f==full then mini:Hide() else full:Hide() end; f:Show(); D.refresh() end
 local function toggle(f) if f:IsShown() then f:Hide() else show(f) end end
 local renderHome,openInstance,openBoss,renderItems
-local cardHeight,cardGap=166,10
+local cardHeight,cardGap=104,8
 local function card(i)
  if cards[i] then return cards[i] end
  local width=(grid.width-3*cardGap)/2
@@ -122,12 +125,12 @@ local function card(i)
  solid(b,{.10,.075,.05,1}); border(b,C.edge)
  b.art=texture(b,'ARTWORK'); b.art:SetPoint('TOPLEFT',3,-3); b.art:SetPoint('BOTTOMRIGHT',-3,3)
  local top=texture(b,'OVERLAY',{.025,.02,.017,.68})
- top:SetPoint('TOPLEFT',3,-3); top:SetPoint('TOPRIGHT',-3,-3); top:SetHeight(38)
+ top:SetPoint('TOPLEFT',3,-3); top:SetPoint('TOPRIGHT',-3,-3); top:SetHeight(27)
  local bottom=texture(b,'OVERLAY',{.025,.02,.017,.68})
- bottom:SetPoint('BOTTOMLEFT',3,3); bottom:SetPoint('BOTTOMRIGHT',-3,3); bottom:SetHeight(29)
- b.title=label(b,13,-12,18,'',C.gold,width-26); b.title:SetWordWrap(false)
+ bottom:SetPoint('BOTTOMLEFT',3,3); bottom:SetPoint('BOTTOMRIGHT',-3,3); bottom:SetHeight(24)
+ b.title=label(b,11,-6,16,'',C.gold,width-26); b.title:SetWordWrap(false)
  b.level=label(b,0,0,13,'',C.white)
- b.level:ClearAllPoints(); b.level:SetPoint('BOTTOMLEFT',13,10)
+ b.level:ClearAllPoints(); b.level:SetPoint('BOTTOMLEFT',11,6)
  local hl=texture(b,'HIGHLIGHT',{.85,.65,.25,.17}); hl:SetAllPoints(); b:SetScript('OnClick',function(self) if self.data then openInstance(self.data) end end)
  cards[i]=b; return b
 end
@@ -164,12 +167,19 @@ renderItems=function(reset)
  clear(lootRows)
  for i,v in ipairs(items) do
   local b=itemRow(i); b.data=v; paint(b.fill,theme and theme.lootRow or {.105,.09,.075,1})
-  local name,_,quality,_,_,_,_,_,_,icon=GetItemInfo(v.id)
-  image(b.icon,icon or v.icon,'Interface\\Icons\\INV_Misc_QuestionMark')
+  local name,quality,icon
+  -- Offline data is authoritative; cache enrichment must never abort a row.
+  local lookup=GetItemInfo or (C_Item and C_Item.GetItemInfo)
+  if type(lookup)=='function' then
+   local ok,n,_,q,_,_,_,_,_,_,ic=pcall(lookup,v.id)
+   if ok then name,quality,icon=n,q,ic end
+  end
+  local ok=pcall(image,b.icon,icon or v.icon,'Interface\\Icons\\INV_Misc_QuestionMark')
+  if not ok then image(b.icon,nil,'Interface\\Icons\\INV_Misc_QuestionMark') end
   b.name:SetText(name or v.name or ('Item '..v.id))
   local color=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or v.quality or 1]
   if color then b.name:SetTextColor(color.r,color.g,color.b) else tint(b.name,C.white) end
-  local rate=v.rate and string.format('%.2f%%',v.rate) or L('未知','Unknown')
+  local rate=type(v.rate)=='number' and string.format('%.2f%%',v.rate) or L('未知','Unknown')
   b.sub:SetText(rate)
   b:Show()
  end
@@ -207,9 +217,9 @@ function D.init()
  local gallery=panel(home,0,-39,842,483)
  grid=scroll(gallery,0,-1,842,481)
  detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-59); detail:SetSize(856,530); detail:Hide()
- local banner=panel(detail,0,0,842,92); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetSize(280,90); local dim=texture(banner,'OVERLAY',{.04,.035,.03,.58}); dim:SetPoint('TOPLEFT',280,0); dim:SetPoint('BOTTOMRIGHT'); detail.title=label(banner,298,-23,23,'',C.gold,530); label(banner,299,-59,12,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),C.white)
- local left=panel(detail,0,-102,252,420); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,358)
- local right=panel(detail,262,-102,580,420); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-12,19,'',C.gold,480); detail.desc=label(right,78,-38,12,'',C.muted,480); detail.desc:SetMaxLines(3); label(right,12,-105,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-127,11,'',C.muted,470); button(right,488,-100,78,27,L('刷新','Refresh'),function() if selectedBoss then openBoss(selectedBoss) elseif selectedInstance then openInstance(selectedInstance) end end); label(right,15,-150,11,L('物品名称','Item'),C.muted); label(right,462,-150,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-170,565,241)
+ local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetSize(280,70); local dim=texture(banner,'OVERLAY',{.04,.035,.03,.58}); dim:SetPoint('TOPLEFT',280,0); dim:SetPoint('BOTTOMRIGHT'); detail.title=label(banner,298,-12,21,'',C.gold,530); label(banner,299,-43,12,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),C.white)
+ local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
+ local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-12,19,'',C.gold,480); detail.desc=label(right,78,-38,12,'',C.muted,480); detail.desc:SetMaxLines(3); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); button(right,488,-76,78,27,L('刷新','Refresh'),function() if selectedBoss then openBoss(selectedBoss) elseif selectedInstance then openInstance(selectedInstance) end end); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
  -- Only the existing mini summary requires a periodic refresh.
