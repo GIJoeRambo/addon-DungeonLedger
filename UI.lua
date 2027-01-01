@@ -132,7 +132,7 @@ renderHome=function(reset,scan)
 end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
- local b=UI.bossCard(bossPane.child,bossPane.width,74,function(self) if self.data then openBoss(self.data) end end); b:SetPoint('TOPLEFT',0,-(i-1)*77); bossRows[i]=b; return b
+ local b=UI.bossCard(bossPane.child,bossPane.width,74,function(self) if self.data then openBoss(self.data) end end); b:SetPoint('TOPLEFT',0,-(i-1)*(74+UI.Style.card.gap)); bossRows[i]=b; return b
 end
 local function itemRow(i)
  if lootRows[i] then return lootRows[i] end
@@ -396,7 +396,7 @@ local function showQuests(keep)
   row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
   row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
   row.chain:ClearAllPoints(); row.chain:SetPoint('RIGHT',row.class:IsShown() and -53 or -32,0)
-  row:Show(); y=y+56
+  row:Show(); y=y+54+UI.Style.card.gap
  end
  for _,q in ipairs(qs) do
   local top=y; add(q)
@@ -404,7 +404,7 @@ local function showQuests(keep)
   parentRow:SetHeight(54)
   local steps=D.QUEST_PREREQ_CHAINS and D.QUEST_PREREQ_CHAINS[q.id] or {}
   if questExpanded==q and #steps>0 then
-   local base=y-2
+   local base=y-UI.Style.card.gap
    for n,step in ipairs(steps) do
     local child={}; for k,v in pairs(D.QUEST_PREREQ_DETAILS and D.QUEST_PREREQ_DETAILS[step.id] or {}) do child[k]=v end
     child.id=step.id; child.name=step.name
@@ -417,16 +417,16 @@ local function showQuests(keep)
      p.steps[stepIndex]=row
     end
     row.quest=child; row.parentQuest=q; row:SetFrameLevel(parentRow:GetFrameLevel()+3)
-    row:ClearAllPoints(); row:SetPoint('TOPLEFT',30,-base-(n-1)*20); row:SetWidth(p.scroll.width-42)
+    row:ClearAllPoints(); row:SetPoint('TOPLEFT',30,-base-(n-1)*(20+UI.Style.card.gap)); row:SetWidth(p.scroll.width-42)
     paint(row.fill,(questSelected and questSelected.id==child.id) and (theme and theme.rowSelected or {.38,.26,.105,1}) or {.035,.045,.035,1})
     row.txt:SetText(n..'. '..(questField(child,'name') or '')); tint(row.txt,questDone(child) and {.35,.85,.3} or C.gold); row.check:SetShown(questDone(child)); row:Show()
    end
-   parentRow:SetHeight(54+#steps*20+8)
+   parentRow:SetHeight(54+#steps*20+math.max(0,#steps-1)*UI.Style.card.gap+8)
    parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('TOPLEFT',5,-16)
    parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('TOPRIGHT',-3,-16)
    parentRow.class:ClearAllPoints(); parentRow.class:SetPoint('TOPRIGHT',-32,-18)
    parentRow.chain:ClearAllPoints(); parentRow.chain:SetPoint('TOPRIGHT',parentRow.class:IsShown() and -53 or -32,-18)
-   y=top+parentRow:GetHeight()+2
+   y=top+parentRow:GetHeight()+UI.Style.card.gap
   else
    parentRow.icon:ClearAllPoints(); parentRow.icon:SetPoint('LEFT',5,0)
    parentRow.check:ClearAllPoints(); parentRow.check:SetPoint('RIGHT',-3,0)
@@ -517,7 +517,7 @@ openInstance=function(d)
   if b.rare then r.dragon:SetVertexColor(1,1,1) else r.dragon:SetVertexColor(1,.76,.32) end
   r.rare:SetText(b.rare and L('稀有','Rare') or ''); r.name:SetWidth(bossPane.width-(b.rare and 112 or 76))
   r:Show() end
- bossPane:resize(math.max(0,#encounters*77-3),true); switchMode('bosses'); if encounters[1] then openBoss(encounters[1]) end
+ bossPane:resize(math.max(0,#encounters*(74+UI.Style.card.gap)-UI.Style.card.gap),true); switchMode('bosses'); if encounters[1] then openBoss(encounters[1]) end
 end
 function D.update()
  if not full then return end
