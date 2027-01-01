@@ -202,35 +202,62 @@ local function questBevel(f,edgeSize)
  rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
  rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
 end
--- Rounded, single-layer card edges, independent of BackdropTemplate availability.
-local function encounterCard(f)
- local rim=texture(f,'BORDER',{.67,.49,.27,1})
- rim:SetPoint('TOPLEFT',2,0); rim:SetPoint('TOPRIGHT',-2,0); rim:SetHeight(1)
- local bottom=texture(f,'BORDER',{.67,.49,.27,1}); bottom:SetPoint('BOTTOMLEFT',2,0); bottom:SetPoint('BOTTOMRIGHT',-2,0); bottom:SetHeight(1)
- local side=texture(f,'BORDER',{.67,.49,.27,1}); side:SetPoint('TOPLEFT',0,-2); side:SetPoint('BOTTOMLEFT',0,2); side:SetWidth(1)
- local right=texture(f,'BORDER',{.67,.49,.27,1}); right:SetPoint('TOPRIGHT',0,-2); right:SetPoint('BOTTOMRIGHT',0,2); right:SetWidth(1)
- local corners={}
- for _,v in ipairs({{'TOPLEFT',1,-1,1,-2},{'TOPRIGHT',-1,-1,-1,-2},{'BOTTOMLEFT',1,1,1,2},{'BOTTOMRIGHT',-1,1,-1,2}}) do
-  local t=texture(f,'BORDER',{.67,.49,.27,1}); t:SetSize(1,1); t:SetPoint(v[1],v[2],v[3]); corners[#corners+1]=t
+-- Four-unit rounded silhouette; each scan strip is disjoint.
+local function roundedCardLayer(f,layer,color,sub)
+ local parts={}
+ local function strip(top,bottom,inset)
+  local t=texture(f,layer,color)
+  if sub then t:SetDrawLayer(layer,sub) end
+  t:SetPoint('TOPLEFT',f,'TOPLEFT',inset,-top)
+  t:SetPoint('TOPRIGHT',f,'TOPRIGHT',-inset,-top)
+  if bottom then t:SetPoint('BOTTOMLEFT',f,'BOTTOMLEFT',inset,bottom) else t:SetHeight(1) end
+  parts[#parts+1]=t
  end
- f.fill:SetDrawLayer('ARTWORK',0); f.fill:ClearAllPoints(); f.fill:SetPoint('TOPLEFT',1,-1); f.fill:SetPoint('BOTTOMRIGHT',-1,1)
+ strip(4,4,0)
+ for i,inset in ipairs({3,2,1,0}) do
+  strip(i-1,nil,inset)
+  local t=texture(f,layer,color); if sub then t:SetDrawLayer(layer,sub) end
+  t:SetPoint('BOTTOMLEFT',f,'BOTTOMLEFT',inset,i-1); t:SetPoint('BOTTOMRIGHT',f,'BOTTOMRIGHT',-inset,i-1); t:SetHeight(1); parts[#parts+1]=t
+ end
+ return parts
+end
+local function encounterCard(f)
+ f.fill:Hide()
+ local outer=roundedCardLayer(f,'BACKGROUND',{.43,.33,.21,1})
+ local function inner(layer,color,sub)
+  local parts={}
+  local function add(inset,offset,edge,center)
+   local t=texture(f,layer,color); if sub then t:SetDrawLayer(layer,sub) end
+   t:SetPoint(edge..'LEFT',f,edge..'LEFT',inset,edge=='TOP' and -offset or offset)
+   t:SetPoint(edge..'RIGHT',f,edge..'RIGHT',-inset,edge=='TOP' and -offset or offset)
+   if center then t:SetPoint('BOTTOMLEFT',f,'BOTTOMLEFT',inset,4) else t:SetHeight(1) end
+   parts[#parts+1]=t
+  end
+  add(1,4,'TOP',true)
+  for i,inset in ipairs({3,2,1}) do add(inset,i,'TOP'); add(inset,i,'BOTTOM') end
+  return {SetColorTexture=function(_,...) for _,t in ipairs(parts) do t:SetColorTexture(...) end end,
+   Show=function() for _,t in ipairs(parts) do t:Show() end end,
+   Hide=function() for _,t in ipairs(parts) do t:Hide() end end}
+ end
+ f.fill=inner('ARTWORK',{.105,.09,.075,1},0)
+ f.cardInner=inner
 end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
  local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width,74); b:SetPoint('TOPLEFT',0,-(i-1)*77); solid(b,{.105,.09,.075,1}); encounterCard(b)
- b.sel=texture(b,'ARTWORK',{.38,.26,.105,.8}); b.sel:SetDrawLayer('ARTWORK',1); b.sel:SetAllPoints(b.fill); b.sel:Hide()
+ b.sel=b.cardInner('ARTWORK',{.38,.26,.105,.8},1); b.sel:Hide()
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-27,13,'',C.white,bossPane.width-76); b.name:SetWordWrap(false)
  b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
  b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
  b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
  b.rare=label(b,bossPane.width-40,-27,12,'',C.gold,34)
- local hl=texture(b,'HIGHLIGHT',{.9,.7,.3,.14}); hl:SetAllPoints(b.fill); b:SetScript('OnClick',function(self) if self.data then openBoss(self.data) end end); bossRows[i]=b; return b
+ local hl=b.cardInner('HIGHLIGHT',{.9,.7,.3,.14}); b:SetScript('OnClick',function(self) if self.data then openBoss(self.data) end end); bossRows[i]=b; return b
 end
 local function itemRow(i)
  if lootRows[i] then return lootRows[i] end
  local b=CreateFrame('Button',nil,lootPane.child); b:SetSize(lootPane.width-4,42); b:SetPoint('TOPLEFT',2,-(i-1)*44); solid(b,{.105,.09,.075,1}); encounterCard(b)
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,13,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,lootPane.width-100,-13,13,'',C.muted,92)
- local hl=texture(b,'HIGHLIGHT',{.8,.6,.25,.12}); hl:SetAllPoints(b.fill)
+ local hl=b.cardInner('HIGHLIGHT',{.8,.6,.25,.12})
  b:SetScript('OnEnter',function(self) if self.data and GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.data.id); GameTooltip:Show() end end); b:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
  lootRows[i]=b; return b
 end
