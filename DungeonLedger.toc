@@ -15,6 +15,11 @@ Localization\Content_zhCN.lua
 Localization\Content_zhTW.lua
 Localization\Content_NewDungeons.lua
 Localization\Content_Verified.lua
+Data\QuestMaps.lua
+Data\QuestChains.lua
+Data\QuestRewards.lua
+Data\QuestShareability.lua
+Data\JournalQuestUpdates.lua
 Data\JournalAdapter.lua
 Data\Art.lua
 UI\ThemeData.lua

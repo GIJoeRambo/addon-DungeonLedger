@@ -46,7 +46,7 @@ for _, name in ipairs(D.ORDER or {}) do
    n.id=match and match.id or nil
    n.nameCN=localized("zhCN","bosses",b.name) or (match and match.nameCN)
    n.nameTW=localized("zhTW","bosses",b.name) or (match and match.nameTW)
-   n.displayID=b.displayID or (D.STATIC_DISPLAY_IDS and D.STATIC_DISPLAY_IDS[b.npcID]) or (match and match.displayID)
+   n.displayID=b.displayID or (D.STATIC_DISPLAY_IDS and D.STATIC_DISPLAY_IDS[b.portraitNpcID or b.npcID]) or (match and match.displayID)
    n.loot={}
    local rates={}
    if match and b.npcID and match.npcID==b.npcID then
@@ -63,7 +63,10 @@ for _, name in ipairs(D.ORDER or {}) do
     end
    end
    add(b.loot)
-   if D.GetBossSharedLoot then add(D.GetBossSharedLoot(name,b)) end
+   n.exclusiveLoot=copy(n.loot)
+   local shared=D.GetBossSharedLoot and D.GetBossSharedLoot(name,b)
+   n.sharedLoot=shared or {}
+   add(shared)
    d.bosses[#d.bosses+1]=n
   end
   result[#result+1]=d

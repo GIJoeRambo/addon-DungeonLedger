@@ -1,3 +1,8 @@
+## Data integration update
+
+- Load quest maps, chains, rewards and shareability before applying the supplied journal updates, then adapt the final database. Reference event registrations are suppressed.
+- Resolve portrait NPC IDs and retain exclusive/shared loot provenance. Client verification pending.
+
 ## DungeonJournal data integration (alpha)
 
 - Use supplied dungeon and three raid pages, including shared loot; preserve unmatched legacy raids. Match reference rates only by NPC and item ID. No client test yet.
