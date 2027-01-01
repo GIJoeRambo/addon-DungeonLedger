@@ -362,7 +362,7 @@ local function questDetail(q)
  p.title:SetText(questField(q,'name') or ''); p.check:SetShown(questDone(q)); classIcon(p.class,q)
  p.class:ClearAllPoints(); p.class:SetPoint('TOPLEFT',p.title,'TOPLEFT',math.min(310,p.title:GetStringWidth()+8),0)
  p.level:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
- p.share:SetEnabled(shareIndex(q)~=nil); p.share.quest=q
+ p.share:SetEnabled(shareIndex(q)~=nil); p.share.quest=q; local sc=theme and theme.rowSelected or C.panel; paint(p.share.fill,sc); if p.share.questRim then p.share.questRim:SetBackdropBorderColor(math.min(1,sc[1]+.35),math.min(1,sc[2]+.35),math.min(1,sc[3]+.35),1) end
  p.body:Hide()
  local y=6
  for i,v in ipairs({{L('目标','Objective'),questField(q,'objective')},{L('接取地点','Pickup'),questField(q,'pickup')},{L('交付地点','Turn in'),questField(q,'turnin')}}) do
@@ -379,10 +379,10 @@ local function questDetail(q)
  local rep={}
  for faction,amount in raw:gmatch('([%a][%a%s%-]+)%s+%+(%d+)') do rep[#rep+1]=faction..' +'..amount end
  local summary={}
- if xp then summary[#summary+1]=L('经验：','Experience: ')..'+'..tostring(xp) end
- if #rep>0 then summary[#summary+1]=L('声望：','Reputation: ')..table.concat(rep,' / ') end
+ if xp then summary[#summary+1]='|TInterface\\Icons\\INV_Misc_Book_09:16:16:0:0|t '..L('经验：','Experience: ')..'+'..tostring(xp) end
+ if #rep>0 then summary[#summary+1]='|TInterface\\Icons\\INV_Misc_Note_01:16:16:0:0|t '..L('声望：','Reputation: ')..table.concat(rep,' / ') end
  if money then summary[#summary+1]=L('钱币：','Money: ')..money end
- p.summary:SetText(table.concat(summary,'\n')); p.summary:ClearAllPoints(); p.summary:SetPoint('TOPLEFT',8,-y); p.summary:SetShown(#summary>0)
+ p.summary:SetText(table.concat(summary,'    ')); p.summary:ClearAllPoints(); p.summary:SetPoint('TOPLEFT',8,-y); p.summary:SetShown(#summary>0)
  if #summary>0 then y=y+p.summary:GetStringHeight()+16 end
  y=y+10
  local fallback=D.PREREQ_REWARD_ITEMS_FALLBACK and D.PREREQ_REWARD_ITEMS_FALLBACK[q.id]
@@ -395,20 +395,21 @@ local function questDetail(q)
  for i,v in ipairs(rewards) do
   local row=p.rewards[i]
   if not row then
-   row=button(p.scroll.child,8,0,225,40,'',function() end)
-   row.icon=texture(row,'ARTWORK'); row.icon:SetSize(32,32); row.icon:SetPoint('LEFT',4,0)
-   row.txt=label(row,42,-10,13,'',C.white,177)
+   row=button(p.scroll.child,8,0,225,48,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row.icon=texture(row,'ARTWORK'); row.icon:SetSize(40,40); row.icon:SetPoint('LEFT',5,0)
+   row.txt=label(row,51,-15,13,'',C.white,166); questFont(row.txt,13)
    row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.itemID); GameTooltip:Show() end end)
    row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.rewards[i]=row
   end
   row.itemID=v[1]; if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID,v[1]) end; local name,_,quality,_,_,_,_,_,_,icon
   if GetItemInfo then name,_,quality,_,_,_,_,_,_,icon=GetItemInfo(v[1]) end
   image(row.icon,icon or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(v[1])) or (GetItemIcon and GetItemIcon(v[1])),'Interface\\Icons\\INV_Misc_QuestionMark')
+  row.icon:SetTexCoord(.08,.92,.08,.92)
   local color=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or v[3] or 1]
   if color then row.txt:SetTextColor(color.r,color.g,color.b) else tint(row.txt,C.white) end
-  paint(row.fill,theme and theme.lootRow or C.panel); row:ClearAllPoints(); row:SetPoint('TOPLEFT',8+((i-1)%2)*233,-y-math.floor((i-1)/2)*44); row.fallbackName=v[2]; row.fallbackQuality=v[3]; updateReward(row); row:Show()
+  paint(row.fill,theme and theme.lootRow or C.panel); local rc=theme and theme.rowSelected or C.panel; if row.questRim then row.questRim:SetBackdropBorderColor(math.min(1,rc[1]+.38),math.min(1,rc[2]+.38),math.min(1,rc[3]+.38),1) end; row:ClearAllPoints(); row:SetPoint('TOPLEFT',8+((i-1)%2)*233,-y-math.floor((i-1)/2)*52); row.fallbackName=v[2]; row.fallbackQuality=v[3]; updateReward(row); row:Show()
  end
- p.scroll:resize(y+math.ceil(#rewards/2)*44,true)
+ p.scroll:resize(y+math.ceil(#rewards/2)*52,true)
 end
 local function showQuests(keep)
  local p=detail.questLeft; clear(p.rows); clear(detail.questRight.rewards)
@@ -422,7 +423,7 @@ local function showQuests(keep)
   local active=side==questFaction
   local c=theme and theme.rowSelected or {.38,.26,.105,1}
   paint(b.fill,active and c or (theme and theme.row or C.panel))
-  if b.questRim then b.questRim:SetBackdropBorderColor(math.min(1,c[1]+.25),math.min(1,c[2]+.25),math.min(1,c[3]+.25),active and 1 or .65) end
+  if b.questRim then b.questRim:SetBackdropBorderColor(math.min(1,c[1]+.48),math.min(1,c[2]+.48),math.min(1,c[3]+.48),active and 1 or .65) end
  end
  local y,i=0,0; p.groups=p.groups or {}; clear(p.groups); p.steps=p.steps or {}; clear(p.steps); local stepIndex=0
  local function add(q,child,parent)
@@ -616,7 +617,7 @@ function D.init()
  detail.tabs.bosses=modeTab(banner,622,L('首领','Bosses'),'bosses'); detail.tabs.bosses:SetScript('OnClick',function() switchMode('bosses') end)
  detail.tabs.quests=modeTab(banner,726,L('任务','Quests'),'quests'); detail.tabs.quests:SetScript('OnClick',function() switchMode('quests') end)
  local ql=panel(detail,0,-80,310,437); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,367); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,10); b.fill:ClearAllPoints(); b.fill:SetPoint('TOPLEFT',3,-3); b.fill:SetPoint('BOTTOMRIGHT',-3,3); local t=texture(b,'ARTWORK'); t:SetSize(31,31); t:SetPoint('CENTER'); t:SetTexture(media..side..'.tga'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
- local qr=panel(detail,320,-80,522,437); questBevel(qr,12); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-60,498,365); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPRIGHT',-12,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(22,22); qr.class:SetPoint('TOPLEFT',210,-29); qr.level=label(qr,12,-33,12,'',ink); qr.share=button(qr,382,-10,90,26,L('共享','Share'),function() end); qr.share:SetScript('OnClick',function(self) local index=shareIndex(self.quest); if not index then return end; if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(self.quest.id) elseif SelectQuestLogEntry then SelectQuestLogEntry(index) else return end; if QuestLogPushQuest then QuestLogPushQuest() end end); local line=texture(qr,'ARTWORK',{.38,.24,.12,.32}); line:SetPoint('TOPLEFT',12,-53); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,17,'',C.gold); tint(qr.rewardLabel,{.94,.75,.29}); qr.rewardLabel:SetShadowColor(.27,.15,.04,1); qr.rewardLabel:SetShadowOffset(1,-1); qr.summary=label(qr.scroll.child,8,0,14,'',ink,466); qr.sections={}; for i=1,3 do local head=label(qr.scroll.child,8,0,14,'',{.52,.33,.11}); local body=label(qr.scroll.child,8,0,14,'',ink,466); body:SetWordWrap(true); questFont(head,14); questFont(body,14); qr.sections[i]={head=head,body=body} end; qr.locations={}; for i=1,2 do local b=CreateFrame('Button',nil,qr.scroll.child); b:SetSize(20,20); b:SetNormalTexture('Interface\\Minimap\\Tracking\\None'); b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square'); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(350); local rewardEvents=CreateFrame('Frame'); rewardEvents:RegisterEvent('GET_ITEM_INFO_RECEIVED'); rewardEvents:SetScript('OnEvent',function(_,_,id,ok) if ok and qr:IsVisible() then for _,row in ipairs(qr.rewards) do if row:IsShown() and row.itemID==id then updateReward(row) end end end end); qr:Hide()
+ local qr=panel(detail,320,-80,522,437); questBevel(qr,12); qr.fill:ClearAllPoints(); qr.fill:SetPoint('TOPLEFT',4,-4); qr.fill:SetPoint('BOTTOMRIGHT',-4,4); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-60,498,365); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPRIGHT',-12,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(22,22); qr.class:SetPoint('TOPLEFT',210,-29); qr.level=label(qr,12,-33,12,'',ink); questFont(qr.level,12); qr.share=button(qr,382,-10,90,26,L('共享','Share'),function() end); questBevel(qr.share,10); qr.share.fill:ClearAllPoints(); qr.share.fill:SetPoint('TOPLEFT',3,-3); qr.share.fill:SetPoint('BOTTOMRIGHT',-3,3); qr.share:SetScript('OnClick',function(self) local index=shareIndex(self.quest); if not index then return end; if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(self.quest.id) elseif SelectQuestLogEntry then SelectQuestLogEntry(index) else return end; if QuestLogPushQuest then QuestLogPushQuest() end end); local line=texture(qr,'ARTWORK',{.38,.24,.12,.32}); line:SetPoint('TOPLEFT',12,-53); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,17,'',C.gold); tint(qr.rewardLabel,{.94,.75,.29}); qr.rewardLabel:SetShadowColor(.27,.15,.04,1); qr.rewardLabel:SetShadowOffset(1,-1); qr.summary=label(qr.scroll.child,8,0,14,'',ink,466); questFont(qr.summary,14); qr.sections={}; for i=1,3 do local head=label(qr.scroll.child,8,0,14,'',{.52,.33,.11}); local body=label(qr.scroll.child,8,0,14,'',ink,466); body:SetWordWrap(true); questFont(head,14); questFont(body,14); qr.sections[i]={head=head,body=body} end; qr.locations={}; for i=1,2 do local b=CreateFrame('Button',nil,qr.scroll.child); b:SetSize(20,20); b:SetNormalTexture('Interface\\Minimap\\Tracking\\None'); b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square'); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(350); local rewardEvents=CreateFrame('Frame'); rewardEvents:RegisterEvent('GET_ITEM_INFO_RECEIVED'); rewardEvents:SetScript('OnEvent',function(_,_,id,ok) if ok and qr:IsVisible() then for _,row in ipairs(qr.rewards) do if row:IsShown() and row.itemID==id then updateReward(row) end end end end); qr:Hide()
  local mp=panel(detail,0,-80,842,437); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
  mp.holder=CreateFrame('Frame',nil,mp); mp.holder:SetSize(570,380); mp.holder:SetPoint('TOPLEFT',136,-46); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
