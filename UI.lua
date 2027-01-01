@@ -163,7 +163,7 @@ local function lootGroup(v)
  return 5
 end
 renderItems=function(reset)
- clear(lootRows); clear(lootHeaders)
+ clear(lootRows); for _,header in pairs(lootHeaders) do header:Hide() end
  visibleItems={}
  local groups={{},{},{},{},{}}
  for _,v in ipairs(items) do local g=lootGroup(v); groups[g][#groups[g]+1]=v end
@@ -506,7 +506,7 @@ end
 openInstance=function(d)
  selectedInstance=d; selectedBoss=nil; mapFloor=1; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
  paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); paint(detail.questLeft.fill,theme and theme.left or C.panel); paint(detail.questRight.fill,{.76,.63,.43,1}); paint(detail.mapPanel.fill,theme and theme.right or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
- local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); clear(lootHeaders); items={}; lootPane:resize(0,true)
+ local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); for _,header in pairs(lootHeaders) do header:Hide() end; items={}; lootPane:resize(0,true)
  detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(L('掉落物品','Loot')); detail.bossIcon:Hide(); detail.bossDragon:Hide(); detail.bossBadge:Hide(); detail.bossLevel:Hide()
  for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
   local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or d.name]
