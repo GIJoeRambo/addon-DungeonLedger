@@ -1,3 +1,7 @@
+## Remove bundled boss portraits
+
+- Remove numeric static portrait assets and use native question-mark fallback. Preserve special icons and other art.
+
 ## Native generated 2D portraits
 
 - Prefer SetPortraitTextureFromCreatureDisplayID for eligible bosses, use native texture masks, retain bundled fallback. Stop creating 3D portrait frames in UI. Client output verification pending.

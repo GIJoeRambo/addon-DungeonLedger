@@ -24,8 +24,7 @@ end
 function R.Portrait(boss)
  if boss.trash then return R.Texture('trash') end
  if boss.customIcon then return R.Normalize(boss.customIcon) end
- local file=D.portraits and D.portraits[boss.displayID or 0]
- return file and R.Local(file) or R.Texture('unknown')
+ return R.Texture('unknown')
 end
 function R.Cover(instance,file)
  local aliases={deadmines='The Deadmines',stockade='The Stockade',stratholme='Stratholme: Living'}
