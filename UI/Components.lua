@@ -199,3 +199,154 @@ UI.questFont=questFont
 UI.checkTexture=checkTexture
 UI.windowControl=windowControl
 UI.clear=clear
+
+-- Reusable composite widgets and layout helpers.
+local media='Interface\\AddOns\\DungeonLedger\\Media\\'
+local function themeAccent(theme)
+ local c=theme and theme.rowSelected or {.39,.235,.075,1}
+ local peak=math.max(c[1],c[2],c[3],.01)
+ return { .22+.78*c[1]/peak,.22+.78*c[2]/peak,.22+.78*c[3]/peak,1 }
+end
+local function styleModeTab(b,active,theme)
+ b.active=active; b.uiTheme=theme
+ local accent=themeAccent()
+ paint(b.fill,active and (theme and theme.rowSelected or {.39,.235,.075,1}) or (theme and theme.row or {.10,.085,.065,1}))
+ paint(b.rim,accent); paint(b.bevelTop,accent)
+ if b.glow.SetBackdropBorderColor then b.glow:SetBackdropBorderColor(accent[1],accent[2],accent[3],.8) end
+ b.rim:SetAlpha(active and 1 or .42)
+ b.glow:SetAlpha(active and .65 or 0)
+ b.bevelTop:SetAlpha(active and .8 or .32)
+ b.bevelBottom:SetAlpha(active and .9 or .65)
+ b.caption:SetTextColor(active and 1 or .78,active and .88 or .67,active and .57 or .46)
+ b.icon:SetAlpha(active and 1 or .83)
+end
+local function modeTab(parent,x,txt,kind,theme)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(96,32); b:SetPoint('TOPLEFT',x,-21)
+ solid(b,{.10,.085,.065,1})
+ b.rim=texture(b,'BORDER',{.88,.65,.30,1}); b.rim:SetAllPoints()
+ local inner=texture(b,'ARTWORK',{.10,.085,.065,1}); inner:SetPoint('TOPLEFT',1,-1); inner:SetPoint('BOTTOMRIGHT',-1,1); b.fill=inner
+ local glow=CreateFrame('Frame',nil,b,BackdropTemplateMixin and 'BackdropTemplate' or nil)
+ glow:SetPoint('TOPLEFT',-5,5); glow:SetPoint('BOTTOMRIGHT',5,-5)
+ if glow.SetBackdrop then
+  glow:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12})
+  glow:SetBackdropBorderColor(1,.68,.22,.8)
+ else
+  border(glow,{.8,.55,.2})
+ end
+ glow:EnableMouse(false); b.glow=glow
+ b.bevelTop=texture(b,'ARTWORK',{.94,.72,.39,.65}); b.bevelTop:SetPoint('TOPLEFT',2,-2); b.bevelTop:SetPoint('TOPRIGHT',-2,-2); b.bevelTop:SetHeight(1)
+ b.bevelBottom=texture(b,'ARTWORK',{.025,.018,.01,1}); b.bevelBottom:SetPoint('BOTTOMLEFT',2,1); b.bevelBottom:SetPoint('BOTTOMRIGHT',-2,1); b.bevelBottom:SetHeight(3)
+ local sheen=texture(b,'ARTWORK',{1,.83,.52,.09}); sheen:SetPoint('TOPLEFT',2,-3); sheen:SetPoint('TOPRIGHT',-2,-3); sheen:SetHeight(12)
+ b.icon=texture(b,'OVERLAY'); b.icon:SetSize(24,24); b.icon:SetPoint('LEFT',5,0)
+ if kind=='map' then b.icon:SetTexture('Interface\\Icons\\Ability_Spy'); b.icon:SetTexCoord(.07,.93,.07,.93)
+ elseif kind=='bosses' then b.icon:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_8')
+ else b.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon'); if b.icon.SetAtlas then pcall(b.icon.SetAtlas,b.icon,'QuestNormal',false) end end
+ b.caption=label(b,0,0,13,txt,C.gold); b.caption:ClearAllPoints(); b.caption:SetPoint('CENTER',10,0); b.caption:SetShadowColor(0,0,0,1); b.caption:SetShadowOffset(1,-1)
+ local hl=texture(b,'HIGHLIGHT',{1,.76,.32,.16}); hl:SetAllPoints()
+ b:SetScript('OnEnter',function(self) self.rim:SetAlpha(1); self.glow:SetAlpha(self.active and .85 or .35); self.bevelTop:SetAlpha(.9) end)
+ b:SetScript('OnLeave',function(self) styleModeTab(self,self.active,self.uiTheme) end)
+ b:SetScript('OnMouseDown',function(self) self.icon:SetPoint('LEFT',6,-1); self.caption:SetPoint('CENTER',11,-1) end)
+ b:SetScript('OnMouseUp',function(self) self.icon:SetPoint('LEFT',5,0); self.caption:SetPoint('CENTER',10,0) end)
+ styleModeTab(b,false,theme); return b
+end
+
+UI.modeTab=modeTab
+UI.styleModeTab=styleModeTab
+function UI.rewardBadge(parent)
+ local badge
+   badge=CreateFrame('Frame',nil,parent); badge:SetHeight(32)
+   local bg=solid(badge,{.075,.15,.065,1}); bg:ClearAllPoints(); bg:SetPoint('TOPLEFT',4,-4); bg:SetPoint('BOTTOMRIGHT',-4,4)
+   questBevel(badge,8)
+   badge.amountBg=texture(badge,'ARTWORK',{.19,.46,.12,1}); badge.amountBg:SetPoint('TOPLEFT',5,-5); badge.amountBg:SetHeight(22)
+   badge.amount=label(badge,11,-8,13,'',C.white); questFont(badge.amount,13)
+   badge.name=label(badge,0,-8,13,'',C.white); questFont(badge.name,13)
+ return badge
+end
+function UI.setRewardBadge(badge,v)
+  badge.amount:SetText(v[1]); badge.name:SetText(v[2])
+  local aw=math.ceil(badge.amount:GetStringWidth())+12
+  local w=aw+math.ceil(badge.name:GetStringWidth())+24
+  local isXP=v[3]=='xp'; local isMoney=v[3]=='money'
+  paint(badge.fill,isXP and {.13,.27,.14,1} or isMoney and {.32,.23,.075,1} or {.12,.22,.34,1})
+  paint(badge.amountBg,isXP and {.25,.48,.24,1} or {.23,.39,.58,1})
+  badge.amountBg:SetShown(not isMoney)
+  if badge.questRim then
+   if isXP then badge.questRim:SetBackdropBorderColor(.32,.49,.30,.85)
+   elseif isMoney then badge.questRim:SetBackdropBorderColor(.65,.50,.23,.85)
+   else badge.questRim:SetBackdropBorderColor(.31,.44,.60,.85) end
+  end
+  badge.amountBg:SetWidth(aw); badge.amountBg:ClearAllPoints(); badge.amountBg:SetPoint('LEFT',badge,'LEFT',5,0)
+  badge.amount:ClearAllPoints(); badge.amount:SetPoint('LEFT',badge,'LEFT',11,0); badge.amount:SetJustifyV('MIDDLE')
+  badge.name:ClearAllPoints(); badge.name:SetPoint('LEFT',badge,'LEFT',aw+13,0); badge.name:SetJustifyV('MIDDLE')
+ badge:SetWidth(w); return w
+end
+function UI.galleryCard(parent,width,height,onClick)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(width,height)
+ solid(b,{.10,.075,.05,1}); border(b,C.edge)
+ b.art=texture(b,'ARTWORK'); b.art:SetPoint('TOPLEFT',3,-3); b.art:SetPoint('BOTTOMRIGHT',-3,3)
+ local top=texture(b,'OVERLAY',{.025,.02,.017,.68})
+ top:SetPoint('TOPLEFT',3,-3); top:SetPoint('TOPRIGHT',-3,-3); top:SetHeight(27)
+ b.title=label(b,11,-6,16,'',C.gold,width-26); b.title:SetWordWrap(false)
+ b.level=label(b,0,0,13,'',C.white)
+ b.level:ClearAllPoints(); b.level:SetPoint('BOTTOMLEFT',11,6); local font,size=b.level:GetFont(); if font then b.level:SetFont(font,size,'OUTLINE') end; b.level:SetShadowColor(0,0,0,1); b.level:SetShadowOffset(1,-1)
+ local hl=texture(b,'HIGHLIGHT',{.85,.65,.25,.17}); hl:SetAllPoints(); b:SetScript('OnClick',onClick)
+ return b
+end
+function UI.bossCard(parent,width,height,onClick)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(width,height); solid(b,{.105,.09,.075,1}); encounterCard(b)
+ b.sel=b.cardInner('ARTWORK',{.38,.26,.105,.8},1); b.sel:Hide()
+ b.icon=texture(b,'OVERLAY'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-27,13,'',C.white,width-76); b.name:SetWordWrap(false)
+ b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
+ b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
+ b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
+ b.rare=label(b,width-40,-27,12,'',C.gold,34)
+ local hl=b.cardInner('HIGHLIGHT',{.9,.7,.3,.14}); b:SetScript('OnClick',onClick); return b
+end
+function UI.lootCard(parent,width,height,onClick)
+ local b=CreateFrame('Button',nil,parent); b:SetSize(width,height); solid(b,{.105,.09,.075,1}); encounterCard(b)
+ b.icon=texture(b,'OVERLAY'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,13,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,width-96,-13,13,'',C.muted,92)
+ local hl=b.cardInner('HIGHLIGHT',{.8,.6,.25,.12})
+ b:SetScript('OnEnter',function(self) if self.data and GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.data.id); GameTooltip:Show() end end); b:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
+ return b
+end
+function UI.rewardItem(parent)
+ local row
+   row=button(parent,8,0,225,48,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row.icon=texture(row,'ARTWORK'); row.icon:SetSize(40,40); row.icon:SetPoint('LEFT',5,0)
+   row.txt=label(row,51,-15,13,'',C.white,166); questFont(row.txt,13)
+ return row
+end
+function UI.questCard(parent)
+ local row
+   row=button(parent,0,0,277,54,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(media..'QuestChain.tga'); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
+   row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,34,-29,13,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-32,0); questFont(row.txt,13); questFont(row.sub,13)
+ return row
+end
+function UI.questStep(parent)
+ local row
+     row=CreateFrame('Button',nil,parent); row:SetHeight(20)
+     row.fill=texture(row,'BACKGROUND'); row.fill:SetAllPoints()
+     row.txt=label(row,5,-2,13,'',C.gold,205); questFont(row.txt,13)
+     row.check=checkTexture(row); row.check:SetSize(16,16); row.check:SetPoint('RIGHT',-5,0)
+ return row
+end
+function UI.container(parent,x,y,w,h)
+ local f=CreateFrame('Frame',nil,parent); f:SetSize(w,h); f:SetPoint('TOPLEFT',x,y); return f
+end
+function UI.input(parent,x,y,w,h,maxLetters,onChange)
+ local f=CreateFrame('EditBox',nil,parent,'InputBoxTemplate'); f:SetSize(w,h); f:SetPoint('TOPLEFT',x,y); f:SetAutoFocus(false); f:SetMaxLetters(maxLetters); f:SetScript('OnEscapePressed',function(self) self:ClearFocus() end); f:SetScript('OnTextChanged',onChange); return f
+end
+function UI.gridPosition(index,columns,w,h,gapX,gapY,padX,padY)
+ return padX+((index-1)%columns)*(w+gapX),-padY-math.floor((index-1)/columns)*(h+gapY)
+end
+function UI.placeGrid(f,parent,index,columns,w,h,gapX,gapY,padX,padY)
+ local x,y=UI.gridPosition(index,columns,w,h,gapX,gapY,padX,padY)
+ f:ClearAllPoints(); f:SetPoint('TOPLEFT',parent,'TOPLEFT',x,y)
+end
+function UI.inset(t,p)
+ t:ClearAllPoints(); t:SetPoint('TOPLEFT',p,-p); t:SetPoint('BOTTOMRIGHT',-p,p)
+end
+function UI.icon(parent,size,asset,layer)
+ local t=texture(parent,layer or 'ARTWORK'); t:SetSize(size,size); if asset then image(t,asset) end; return t
+end

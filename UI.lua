@@ -113,15 +113,7 @@ local cardHeight,cardGap=125,8
 local function card(i)
  if cards[i] then return cards[i] end
  local width=(grid.width-3*cardGap)/2
- local b=CreateFrame('Button',nil,grid.child); b:SetSize(width,cardHeight)
- solid(b,{.10,.075,.05,1}); border(b,C.edge)
- b.art=texture(b,'ARTWORK'); b.art:SetPoint('TOPLEFT',3,-3); b.art:SetPoint('BOTTOMRIGHT',-3,3)
- local top=texture(b,'OVERLAY',{.025,.02,.017,.68})
- top:SetPoint('TOPLEFT',3,-3); top:SetPoint('TOPRIGHT',-3,-3); top:SetHeight(27)
- b.title=label(b,11,-6,16,'',C.gold,width-26); b.title:SetWordWrap(false)
- b.level=label(b,0,0,13,'',C.white)
- b.level:ClearAllPoints(); b.level:SetPoint('BOTTOMLEFT',11,6); local font,size=b.level:GetFont(); if font then b.level:SetFont(font,size,'OUTLINE') end; b.level:SetShadowColor(0,0,0,1); b.level:SetShadowOffset(1,-1)
- local hl=texture(b,'HIGHLIGHT',{.85,.65,.25,.17}); hl:SetAllPoints(); b:SetScript('OnClick',function(self) if self.data then openInstance(self.data) end end)
+ local b=UI.galleryCard(grid.child,width,cardHeight,function(self) if self.data then openInstance(self.data) end end)
  cards[i]=b; return b
 end
 renderHome=function(reset,scan)
@@ -131,7 +123,7 @@ renderHome=function(reset,scan)
  for _,d in ipairs(catalogue) do
   if q=='' or d.name:lower():find(q,1,true) or D.journal.name(d):lower():find(q,1,true) then
    n=n+1; local b=card(n); b.data=d; b:ClearAllPoints()
-   b:SetPoint('TOPLEFT',grid.child,'TOPLEFT',cardGap+((n-1)%2)*(b:GetWidth()+cardGap),-cardGap-math.floor((n-1)/2)*(cardHeight+cardGap))
+   UI.placeGrid(b,grid.child,n,2,b:GetWidth(),cardHeight,cardGap,cardGap,cardGap,cardGap)
    b.art:SetShown(cover(b.art,d))
    b.title:SetText(D.journal.name(d)); b.level:SetText('LV '..instanceLevels(d)..' · '..#d.bosses..L(' 位首领',' encounters')); b:Show()
   end
@@ -140,21 +132,11 @@ renderHome=function(reset,scan)
 end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
- local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width,74); b:SetPoint('TOPLEFT',0,-(i-1)*77); solid(b,{.105,.09,.075,1}); encounterCard(b)
- b.sel=b.cardInner('ARTWORK',{.38,.26,.105,.8},1); b.sel:Hide()
- b.icon=texture(b,'OVERLAY'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-27,13,'',C.white,bossPane.width-76); b.name:SetWordWrap(false)
- b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
- b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
- b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
- b.rare=label(b,bossPane.width-40,-27,12,'',C.gold,34)
- local hl=b.cardInner('HIGHLIGHT',{.9,.7,.3,.14}); b:SetScript('OnClick',function(self) if self.data then openBoss(self.data) end end); bossRows[i]=b; return b
+ local b=UI.bossCard(bossPane.child,bossPane.width,74,function(self) if self.data then openBoss(self.data) end end); b:SetPoint('TOPLEFT',0,-(i-1)*77); bossRows[i]=b; return b
 end
 local function itemRow(i)
  if lootRows[i] then return lootRows[i] end
- local b=CreateFrame('Button',nil,lootPane.child); b:SetSize(lootPane.width-4,42); b:SetPoint('TOPLEFT',2,-(i-1)*44); solid(b,{.105,.09,.075,1}); encounterCard(b)
- b.icon=texture(b,'OVERLAY'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,13,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,lootPane.width-100,-13,13,'',C.muted,92)
- local hl=b.cardInner('HIGHLIGHT',{.8,.6,.25,.12})
- b:SetScript('OnEnter',function(self) if self.data and GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.data.id); GameTooltip:Show() end end); b:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
+ local b=UI.lootCard(lootPane.child,lootPane.width-4,42); b:SetPoint('TOPLEFT',2,-(i-1)*44)
  lootRows[i]=b; return b
 end
 local function lootGroup(v)
@@ -354,30 +336,11 @@ local function questDetail(q)
  for i,v in ipairs(summary) do
   local badge=p.rewardBadges[i]
   if not badge then
-   badge=CreateFrame('Frame',nil,p.scroll.child); badge:SetHeight(32)
-   local bg=solid(badge,{.075,.15,.065,1}); bg:ClearAllPoints(); bg:SetPoint('TOPLEFT',4,-4); bg:SetPoint('BOTTOMRIGHT',-4,4)
-   questBevel(badge,8)
-   badge.amountBg=texture(badge,'ARTWORK',{.19,.46,.12,1}); badge.amountBg:SetPoint('TOPLEFT',5,-5); badge.amountBg:SetHeight(22)
-   badge.amount=label(badge,11,-8,13,'',C.white); questFont(badge.amount,13)
-   badge.name=label(badge,0,-8,13,'',C.white); questFont(badge.name,13)
+   badge=UI.rewardBadge(p.scroll.child)
    p.rewardBadges[i]=badge
   end
-  badge.amount:SetText(v[1]); badge.name:SetText(v[2])
-  local aw=math.ceil(badge.amount:GetStringWidth())+12
-  local w=aw+math.ceil(badge.name:GetStringWidth())+24
-  local isXP=v[3]=='xp'; local isMoney=v[3]=='money'
-  paint(badge.fill,isXP and {.13,.27,.14,1} or isMoney and {.32,.23,.075,1} or {.12,.22,.34,1})
-  paint(badge.amountBg,isXP and {.25,.48,.24,1} or {.23,.39,.58,1})
-  badge.amountBg:SetShown(not isMoney)
-  if badge.questRim then
-   if isXP then badge.questRim:SetBackdropBorderColor(.32,.49,.30,.85)
-   elseif isMoney then badge.questRim:SetBackdropBorderColor(.65,.50,.23,.85)
-   else badge.questRim:SetBackdropBorderColor(.31,.44,.60,.85) end
-  end
+  local w=UI.setRewardBadge(badge,v)
   if x+w>474 and x>8 then x=8; y=y+lineHeight end
-  badge.amountBg:SetWidth(aw); badge.amountBg:ClearAllPoints(); badge.amountBg:SetPoint('LEFT',badge,'LEFT',5,0)
-  badge.amount:ClearAllPoints(); badge.amount:SetPoint('LEFT',badge,'LEFT',11,0); badge.amount:SetJustifyV('MIDDLE')
-  badge.name:ClearAllPoints(); badge.name:SetPoint('LEFT',badge,'LEFT',aw+13,0); badge.name:SetJustifyV('MIDDLE')
   badge:SetWidth(w); badge:ClearAllPoints(); badge:SetPoint('TOPLEFT',x,-y); badge:Show(); x=x+w+6
  end
  if #summary>0 then y=y+lineHeight+5 else y=y+10 end
@@ -391,9 +354,7 @@ local function questDetail(q)
  for i,v in ipairs(rewards) do
   local row=p.rewards[i]
   if not row then
-   row=button(p.scroll.child,8,0,225,48,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
-   row.icon=texture(row,'ARTWORK'); row.icon:SetSize(40,40); row.icon:SetPoint('LEFT',5,0)
-   row.txt=label(row,51,-15,13,'',C.white,166); questFont(row.txt,13)
+   row=UI.rewardItem(p.scroll.child)
    row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.itemID); GameTooltip:Show() end end)
    row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.rewards[i]=row
   end
@@ -425,9 +386,7 @@ local function showQuests(keep)
  local function add(q,child,parent)
   i=i+1; local row=p.rows[i]
   if not row then
-   row=button(p.scroll.child,0,0,277,54,'',function() end); questBevel(row,12); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
-   row.chain=texture(row,'OVERLAY'); row.chain:SetSize(17,17); row.chain:SetPoint('LEFT',row, 'LEFT',200,0); row.chain:SetTexture(media..'QuestChain.tga'); row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
-   row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,34,-29,13,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-32,0); questFont(row.txt,13); questFont(row.sub,13)
+   row=UI.questCard(p.scroll.child)
    row:SetScript('OnClick',function(self) questSelected=self.quest; questExpanded=self.parentQuest or self.quest; showQuests(true) end); p.rows[i]=row
   end
   row.quest=q; row.parentQuest=parent; row.chain:SetShown(not child and D.QUEST_PREREQ_CHAINS and #(D.QUEST_PREREQ_CHAINS[q.id] or {})>0 or false); local completed=questDone(q)
@@ -453,10 +412,7 @@ local function showQuests(keep)
     stepIndex=stepIndex+1
     local row=p.steps[stepIndex]
     if not row then
-     row=CreateFrame('Button',nil,p.scroll.child); row:SetHeight(20)
-     row.fill=texture(row,'BACKGROUND'); row.fill:SetAllPoints()
-     row.txt=label(row,5,-2,13,'',C.gold,205); questFont(row.txt,13)
-     row.check=checkTexture(row); row.check:SetSize(16,16); row.check:SetPoint('RIGHT',-5,0)
+     row=UI.questStep(p.scroll.child)
      row:SetScript('OnClick',function(self) questSelected=self.quest; questExpanded=self.parentQuest; showQuests(true) end)
      p.steps[stepIndex]=row
     end
@@ -538,53 +494,8 @@ local function showMap()
   end
  end
 end
-local function themeAccent()
- local c=theme and theme.rowSelected or {.39,.235,.075,1}
- local peak=math.max(c[1],c[2],c[3],.01)
- return { .22+.78*c[1]/peak,.22+.78*c[2]/peak,.22+.78*c[3]/peak,1 }
-end
-local function styleModeTab(b,active)
- b.active=active
- local accent=themeAccent()
- paint(b.fill,active and (theme and theme.rowSelected or {.39,.235,.075,1}) or (theme and theme.row or {.10,.085,.065,1}))
- paint(b.rim,accent); paint(b.bevelTop,accent)
- if b.glow.SetBackdropBorderColor then b.glow:SetBackdropBorderColor(accent[1],accent[2],accent[3],.8) end
- b.rim:SetAlpha(active and 1 or .42)
- b.glow:SetAlpha(active and .65 or 0)
- b.bevelTop:SetAlpha(active and .8 or .32)
- b.bevelBottom:SetAlpha(active and .9 or .65)
- b.caption:SetTextColor(active and 1 or .78,active and .88 or .67,active and .57 or .46)
- b.icon:SetAlpha(active and 1 or .83)
-end
-local function modeTab(parent,x,txt,kind)
- local b=CreateFrame('Button',nil,parent); b:SetSize(96,32); b:SetPoint('TOPLEFT',x,-21)
- solid(b,{.10,.085,.065,1})
- b.rim=texture(b,'BORDER',{.88,.65,.30,1}); b.rim:SetAllPoints()
- local inner=texture(b,'ARTWORK',{.10,.085,.065,1}); inner:SetPoint('TOPLEFT',1,-1); inner:SetPoint('BOTTOMRIGHT',-1,1); b.fill=inner
- local glow=CreateFrame('Frame',nil,b,BackdropTemplateMixin and 'BackdropTemplate' or nil)
- glow:SetPoint('TOPLEFT',-5,5); glow:SetPoint('BOTTOMRIGHT',5,-5)
- if glow.SetBackdrop then
-  glow:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12})
-  glow:SetBackdropBorderColor(1,.68,.22,.8)
- else
-  border(glow,{.8,.55,.2})
- end
- glow:EnableMouse(false); b.glow=glow
- b.bevelTop=texture(b,'ARTWORK',{.94,.72,.39,.65}); b.bevelTop:SetPoint('TOPLEFT',2,-2); b.bevelTop:SetPoint('TOPRIGHT',-2,-2); b.bevelTop:SetHeight(1)
- b.bevelBottom=texture(b,'ARTWORK',{.025,.018,.01,1}); b.bevelBottom:SetPoint('BOTTOMLEFT',2,1); b.bevelBottom:SetPoint('BOTTOMRIGHT',-2,1); b.bevelBottom:SetHeight(3)
- local sheen=texture(b,'ARTWORK',{1,.83,.52,.09}); sheen:SetPoint('TOPLEFT',2,-3); sheen:SetPoint('TOPRIGHT',-2,-3); sheen:SetHeight(12)
- b.icon=texture(b,'OVERLAY'); b.icon:SetSize(24,24); b.icon:SetPoint('LEFT',5,0)
- if kind=='map' then b.icon:SetTexture('Interface\\Icons\\Ability_Spy'); b.icon:SetTexCoord(.07,.93,.07,.93)
- elseif kind=='bosses' then b.icon:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_8')
- else b.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon'); if b.icon.SetAtlas then pcall(b.icon.SetAtlas,b.icon,'QuestNormal',false) end end
- b.caption=label(b,0,0,13,txt,C.gold); b.caption:ClearAllPoints(); b.caption:SetPoint('CENTER',10,0); b.caption:SetShadowColor(0,0,0,1); b.caption:SetShadowOffset(1,-1)
- local hl=texture(b,'HIGHLIGHT',{1,.76,.32,.16}); hl:SetAllPoints()
- b:SetScript('OnEnter',function(self) self.rim:SetAlpha(1); self.glow:SetAlpha(self.active and .85 or .35); self.bevelTop:SetAlpha(.9) end)
- b:SetScript('OnLeave',function(self) styleModeTab(self,self.active) end)
- b:SetScript('OnMouseDown',function(self) self.icon:SetPoint('LEFT',6,-1); self.caption:SetPoint('CENTER',11,-1) end)
- b:SetScript('OnMouseUp',function(self) self.icon:SetPoint('LEFT',5,0); self.caption:SetPoint('CENTER',10,0) end)
- styleModeTab(b,false); return b
-end
+local function modeTab(parent,x,txt,kind) return UI.modeTab(parent,x,txt,kind,theme) end
+local function styleModeTab(b,active) UI.styleModeTab(b,active,theme) end
 local function switchMode(nextMode)
  mode=nextMode
  detail.left:SetShown(mode=='bosses'); detail.right:SetShown(mode=='bosses')
@@ -631,13 +542,13 @@ function D.init()
  full.back=button(header,244,-7,62,28,L('返回','Back'),function() renderHome(false,false) end); full.back:Hide(); full.crumb=label(header,320,-12,15,L('地下城','Dungeons'),C.muted,226); full.crumb:SetJustifyH('CENTER')
  windowControl(header,-39,'Minimize',function() show(mini) end)
  windowControl(header,-7,'Close',function() full:Hide() end)
- home=CreateFrame('Frame',nil,full); home:SetPoint('TOPLEFT',12,-64); home:SetSize(842,517)
+ home=UI.container(full,12,-64,842,517)
  button(home,4,0,96,28,L('地下城','Dungeons'),function() raid=false; catalogue={}; renderHome(true,true) end); button(home,106,0,96,28,L('团队副本','Raids'),function() raid=true; catalogue={}; renderHome(true,true) end)
- home.search=CreateFrame('EditBox',nil,home,'InputBoxTemplate'); home.search:SetSize(216,26); home.search:SetPoint('TOPLEFT',280,-1); home.search:SetAutoFocus(false); home.search:SetMaxLetters(80); home.search:SetScript('OnEscapePressed',function(self) self:ClearFocus() end); home.search:SetScript('OnTextChanged',function() if grid and home:IsShown() then renderHome(true,false) end end)
+ home.search=UI.input(home,280,-1,216,26,80,function() if grid and home:IsShown() then renderHome(true,false) end end)
  label(home,238,-7,12,L('搜索','Find'),C.muted); home.count=label(home,667,-7,13,'',C.gold,170)
  local gallery=panel(home,0,-39,842,478)
  grid=scroll(gallery,0,-1,842,476)
- detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-64); detail:SetSize(842,517); detail:Hide()
+ detail=UI.container(full,12,-64,842,517); detail:Hide()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetPoint('BOTTOMRIGHT',-1,1); local dim=texture(banner,'ARTWORK',{.025,.02,.015,.48}); dim:SetAllPoints(detail.hero); detail.title=label(banner,20,-10,24,'',{1,.87,.55},800); local subtitle=label(banner,21,-43,13,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),{1,1,1},800); for _,fs in ipairs({detail.title,subtitle}) do local font,size=fs:GetFont(); if font then fs:SetFont(font,size,'OUTLINE') end; fs:SetShadowColor(0,0,0,1); fs:SetShadowOffset(1,-1) end
  local left=panel(detail,0,-80,252,437); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,13,-55,239,369)
  local right=panel(detail,262,-80,580,437); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(60,60); detail.bossIcon:SetPoint('TOPLEFT',16,-10); detail.bossDragon=texture(right,'OVERLAY'); detail.bossDragon:SetSize(77,77); detail.bossDragon:SetPoint('CENTER',detail.bossIcon); detail.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); detail.bossBadge=right:CreateTexture(nil,'OVERLAY',nil,6); detail.bossBadge:SetSize(30,30); detail.bossBadge:SetPoint('CENTER',detail.bossIcon,'BOTTOMLEFT',9,5); detail.bossBadge:SetTexture(media..'BossLevelBadge.tga'); detail.bossLevel=right:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); detail.bossLevel:SetPoint('CENTER',detail.bossBadge); detail.bossLevel:SetTextColor(1,1,1); detail.bossTitle=label(right,94,-27,19,'',C.gold,460); detail.lootStatus=label(right,12,-89,15,L('掉落物品','Loot'),C.gold,552); label(right,15,-115,13,L('物品名称','Item'),C.muted); label(right,339,-115,13,L('类别','Category'),C.muted); label(right,462,-115,13,L('掉率','Drop Rate'),C.muted); lootPane=scroll(right,7,-135,565,298)
@@ -648,7 +559,7 @@ function D.init()
  local ql=panel(detail,0,-80,310,437); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,367); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,10); b.fill:ClearAllPoints(); b.fill:SetPoint('TOPLEFT',3,-3); b.fill:SetPoint('BOTTOMRIGHT',-3,3); local t=texture(b,'ARTWORK'); t:SetSize(31,31); t:SetPoint('CENTER'); t:SetTexture(media..side..'.tga'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
  local qr=panel(detail,320,-80,522,437); questBevel(qr,12); qr.fill:ClearAllPoints(); qr.fill:SetPoint('TOPLEFT',4,-4); qr.fill:SetPoint('BOTTOMRIGHT',-4,4); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-60,498,365); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPRIGHT',-12,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(22,22); qr.class:SetPoint('TOPLEFT',210,-29); qr.level=label(qr,16,-33,12,'',ink); questFont(qr.level,12); qr.share=button(qr,382,-10,90,26,L('共享','Share'),function() end); questBevel(qr.share,10); qr.share.fill:ClearAllPoints(); qr.share.fill:SetPoint('TOPLEFT',3,-3); qr.share.fill:SetPoint('BOTTOMRIGHT',-3,3); qr.share:SetScript('OnClick',function(self) local index=shareIndex(self.quest); if not index then return end; if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(self.quest.id) elseif SelectQuestLogEntry then SelectQuestLogEntry(index) else return end; if QuestLogPushQuest then QuestLogPushQuest() end end); local line=texture(qr,'ARTWORK',{.38,.24,.12,.32}); line:SetPoint('TOPLEFT',12,-53); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,17,'',C.gold); tint(qr.rewardLabel,{.94,.75,.29}); qr.rewardLabel:SetShadowColor(.27,.15,.04,1); qr.rewardLabel:SetShadowOffset(1,-1); qr.summary=label(qr.scroll.child,8,0,14,'',ink,466); questFont(qr.summary,14); qr.sections={}; for i=1,3 do local head=label(qr.scroll.child,8,0,14,'',{.52,.33,.11}); local body=label(qr.scroll.child,8,0,14,'',ink,466); body:SetWordWrap(true); questFont(head,14); questFont(body,14); qr.sections[i]={head=head,body=body} end; qr.locations={}; for i=1,2 do local b=CreateFrame('Button',nil,qr.scroll.child); b:SetSize(20,20); b:SetNormalTexture('Interface\\Minimap\\Tracking\\None'); b:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square'); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(350); local rewardEvents=CreateFrame('Frame'); rewardEvents:RegisterEvent('GET_ITEM_INFO_RECEIVED'); rewardEvents:SetScript('OnEvent',function(_,_,id,ok) if ok and qr:IsVisible() then for _,row in ipairs(qr.rewards) do if row:IsShown() and row.itemID==id then updateReward(row) end end end end); qr:Hide()
  local mp=panel(detail,0,-80,842,437); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
- mp.holder=CreateFrame('Frame',nil,mp); mp.holder:SetSize(570,380); mp.holder:SetPoint('TOPLEFT',136,-46); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
+ mp.holder=UI.container(mp,136,-46,570,380); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
  -- Only the existing mini summary requires a periodic refresh.

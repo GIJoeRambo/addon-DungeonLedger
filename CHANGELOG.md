@@ -1,3 +1,7 @@
+## Composite UI widgets
+
+- Extract gallery, encounter, loot, quest and reward widgets, tabs, input and grid layout into the shared component module. Preserve page data and existing layout parameters. Client verification pending.
+
 ## Shared UI components
 
 - Extract existing native UI primitives, window controls, scroll views, card rendering and shared colors into UI/Components.lua. Preserve existing layouts and callbacks; client verification pending.
