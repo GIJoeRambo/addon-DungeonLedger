@@ -240,7 +240,7 @@ openBoss=function(b)
  selectedBoss=b; for _,r in ipairs(bossRows) do if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
  detail.bossTitle:SetText(D.journal.name(b)); portrait(detail.bossIcon,b); detail.bossIcon:Show()
 
- local rows,err=D.journal.loot(selectedInstance,b); items=rows or {}; detail.lootStatus:SetText(err and reason() or string.format(L('%d 件物品 · 导入数据库','%d items · imported data'),#items)); renderItems(true)
+ local rows,err=D.journal.loot(selectedInstance,b); items=rows or {}; detail.lootStatus:SetText(err and reason() or string.format(L('%d 件物品','%d items'),#items)); renderItems(true)
 end
 openInstance=function(d)
  selectedInstance=d; selectedBoss=nil; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
