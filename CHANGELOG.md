@@ -1,3 +1,7 @@
+## Model highlight layering
+
+- Raise model frames above card selection layers. Circular model clipping remains unsupported by the current texture mask approach; verify frame ordering in client.
+
 ## Model portrait visual test
 
 - Enlarge model viewport by 15% and hide underlying static portrait on successful model setup. Keep fallback on explicit failure. Circular clipping is not implemented; PlayerModel is not a maskable texture.

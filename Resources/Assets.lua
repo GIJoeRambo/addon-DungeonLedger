@@ -61,10 +61,11 @@ function R.ShowPortraitModel(texture,boss)
   if not ok or not value then return false end
   model=value; models[texture]=model
   model:SetPoint('CENTER',texture,'CENTER')
-  model:SetFrameLevel(parent:GetFrameLevel())
+  model:SetFrameLevel(parent:GetFrameLevel()+3)
   model:EnableMouse(false)
  end
  model.dlReady=false
+ model:SetFrameLevel(parent:GetFrameLevel()+3)
  model:SetSize(texture:GetWidth()*1.15,texture:GetHeight()*1.15)
  local ok,result=pcall(function()
   model:ClearModel()
