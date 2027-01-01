@@ -195,16 +195,23 @@ renderHome=function(reset,scan)
  end
  home.count:SetText(string.format(L('%d 个副本','%d instances'),n)); grid:resize(math.ceil(n/2)*(cardHeight+cardGap)+cardGap,reset)
 end
+local function questBevel(f,edgeSize)
+ for _,e in ipairs(f.baseEdges or {}) do e:Hide() end
+ if not BackdropTemplateMixin then return end
+ local rim=CreateFrame('Frame',nil,f,'BackdropTemplate')
+ rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
+ rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
+end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
- local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width-4,64); b:SetPoint('TOPLEFT',2,-(i-1)*66); solid(b,{.105,.09,.075,1}); border(b)
- b.sel=texture(b,'BACKGROUND',{.38,.26,.105,.8}); b.sel:SetAllPoints(); b.sel:Hide()
- b.icon=texture(b,'ARTWORK'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-22,13,'',C.white,bossPane.width-120)
+ local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width,70); b:SetPoint('TOPLEFT',0,-(i-1)*74); solid(b,{.105,.09,.075,1}); b.baseEdges=border(b); questBevel(b,12); if b.questRim then b.fill:ClearAllPoints(); b.fill:SetPoint('TOPLEFT',3,-3); b.fill:SetPoint('BOTTOMRIGHT',-3,3) end
+ b.sel=texture(b,'BACKGROUND',{.38,.26,.105,.8}); b.sel:SetAllPoints(b.fill); b.sel:Hide()
+ b.icon=texture(b,'ARTWORK'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-25,13,'',C.white,bossPane.width-76); b.name:SetWordWrap(false)
  b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
  b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
  b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
- b.rare=label(b,bossPane.width-48,-22,12,'',C.gold,42)
- local hl=texture(b,'HIGHLIGHT',{.9,.7,.3,.14}); hl:SetAllPoints(); b:SetScript('OnClick',function(self) if self.data then openBoss(self.data) end end); bossRows[i]=b; return b
+ b.rare=label(b,bossPane.width-40,-25,12,'',C.gold,34)
+ local hl=texture(b,'HIGHLIGHT',{.9,.7,.3,.14}); hl:SetAllPoints(b.fill); b:SetScript('OnClick',function(self) if self.data then openBoss(self.data) end end); bossRows[i]=b; return b
 end
 local function itemRow(i)
  if lootRows[i] then return lootRows[i] end
@@ -318,13 +325,6 @@ end
 local questFaction=(UnitFactionGroup and UnitFactionGroup('player')) or 'Alliance'
 local questSelected,questExpanded
 local ink={.20,.12,.055}
-local function questBevel(f,edgeSize)
- for _,e in ipairs(f.baseEdges or {}) do e:Hide() end
- if not BackdropTemplateMixin then return end
- local rim=CreateFrame('Frame',nil,f,'BackdropTemplate')
- rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
- rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
-end
 local function rewardText(v)
  return tostring(v):gsub('•',' / '):gsub('·',' / '):gsub('‧',' / '):gsub('▪',' / '):gsub('◆',' / '):gsub('→',' / '):gsub(' ',' ')
 end
@@ -652,9 +652,9 @@ openInstance=function(d)
   r.level:SetShown(level~=nil and not b.trash and not b.recipeTab); r.level:SetText(level or '')
   r.dragon:SetShown(not b.trash and not b.recipeTab)
   if b.rare then r.dragon:SetVertexColor(1,1,1) else r.dragon:SetVertexColor(1,.76,.32) end
-  r.rare:SetText(b.rare and L('稀有','Rare') or '')
+  r.rare:SetText(b.rare and L('稀有','Rare') or ''); r.name:SetWidth(bossPane.width-(b.rare and 112 or 76))
   r:Show() end
- bossPane:resize(#encounters*66,true); switchMode('bosses'); if encounters[1] then openBoss(encounters[1]) end
+ bossPane:resize(math.max(0,#encounters*74-4),true); switchMode('bosses'); if encounters[1] then openBoss(encounters[1]) end
 end
 function D.update()
  if not full then return end
@@ -716,7 +716,7 @@ function D.init()
  grid=scroll(gallery,0,-1,842,476)
  detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-64); detail:SetSize(842,517); detail:Hide()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetPoint('BOTTOMRIGHT',-1,1); local dim=texture(banner,'ARTWORK',{.025,.02,.015,.48}); dim:SetAllPoints(detail.hero); detail.title=label(banner,20,-10,24,'',{1,.87,.55},800); local subtitle=label(banner,21,-43,13,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),{1,1,1},800); for _,fs in ipairs({detail.title,subtitle}) do local font,size=fs:GetFont(); if font then fs:SetFont(font,size,'OUTLINE') end; fs:SetShadowColor(0,0,0,1); fs:SetShadowOffset(1,-1) end
- local left=panel(detail,0,-80,252,437); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
+ local left=panel(detail,0,-80,252,437); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,13,-55,239,369)
  local right=panel(detail,262,-80,580,437); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(60,60); detail.bossIcon:SetPoint('TOPLEFT',16,-10); detail.bossDragon=texture(right,'OVERLAY'); detail.bossDragon:SetSize(77,77); detail.bossDragon:SetPoint('CENTER',detail.bossIcon); detail.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); detail.bossBadge=right:CreateTexture(nil,'OVERLAY',nil,6); detail.bossBadge:SetSize(30,30); detail.bossBadge:SetPoint('CENTER',detail.bossIcon,'BOTTOMLEFT',9,5); detail.bossBadge:SetTexture(media..'BossLevelBadge.tga'); detail.bossLevel=right:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); detail.bossLevel:SetPoint('CENTER',detail.bossBadge); detail.bossLevel:SetTextColor(1,1,1); detail.bossTitle=label(right,94,-27,19,'',C.gold,460); detail.lootStatus=label(right,12,-89,15,L('掉落物品','Loot'),C.gold,552); label(right,15,-115,13,L('物品名称','Item'),C.muted); label(right,339,-115,13,L('类别','Category'),C.muted); label(right,462,-115,13,L('掉率','Drop Rate'),C.muted); lootPane=scroll(right,7,-135,565,298)
  detail.title:SetWidth(490); detail.tabs={}
  detail.tabs.map=modeTab(banner,518,L('地图','Map'),'map'); detail.tabs.map:SetScript('OnClick',function() switchMode('map') end)
