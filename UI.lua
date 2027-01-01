@@ -202,11 +202,24 @@ local function questBevel(f,edgeSize)
  rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
  rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
 end
+-- Rounded, single-layer card edges, independent of BackdropTemplate availability.
+local function encounterCard(f)
+ local rim=texture(f,'BORDER',{.67,.49,.27,1})
+ rim:SetPoint('TOPLEFT',3,0); rim:SetPoint('TOPRIGHT',-3,0); rim:SetHeight(2)
+ local bottom=texture(f,'BORDER',{.67,.49,.27,1}); bottom:SetPoint('BOTTOMLEFT',3,0); bottom:SetPoint('BOTTOMRIGHT',-3,0); bottom:SetHeight(2)
+ local side=texture(f,'BORDER',{.67,.49,.27,1}); side:SetPoint('TOPLEFT',0,-3); side:SetPoint('BOTTOMLEFT',0,3); side:SetWidth(2)
+ local right=texture(f,'BORDER',{.67,.49,.27,1}); right:SetPoint('TOPRIGHT',0,-3); right:SetPoint('BOTTOMRIGHT',0,3); right:SetWidth(2)
+ local corners={}
+ for _,v in ipairs({{'TOPLEFT',1,-1,1,-2},{'TOPRIGHT',-1,-1,-1,-2},{'BOTTOMLEFT',1,1,1,2},{'BOTTOMRIGHT',-1,1,-1,2}}) do
+  local t=texture(f,'BORDER',{.67,.49,.27,1}); t:SetSize(2,2); t:SetPoint(v[1],v[2],v[3]); corners[#corners+1]=t
+ end
+ f.fill:SetDrawLayer('ARTWORK',0); f.fill:ClearAllPoints(); f.fill:SetPoint('TOPLEFT',2,-2); f.fill:SetPoint('BOTTOMRIGHT',-2,2)
+end
 local function bossRow(i)
  if bossRows[i] then return bossRows[i] end
- local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width,70); b:SetPoint('TOPLEFT',0,-(i-1)*74); solid(b,{.105,.09,.075,1}); b.baseEdges=border(b); questBevel(b,12); if b.questRim then b.fill:ClearAllPoints(); b.fill:SetPoint('TOPLEFT',3,-3); b.fill:SetPoint('BOTTOMRIGHT',-3,3) end
- b.sel=texture(b,'BACKGROUND',{.38,.26,.105,.8}); b.sel:SetAllPoints(b.fill); b.sel:Hide()
- b.icon=texture(b,'ARTWORK'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-25,13,'',C.white,bossPane.width-76); b.name:SetWordWrap(false)
+ local b=CreateFrame('Button',nil,bossPane.child); b:SetSize(bossPane.width,70); b:SetPoint('TOPLEFT',0,-(i-1)*74); solid(b,{.105,.09,.075,1}); encounterCard(b)
+ b.sel=texture(b,'ARTWORK',{.38,.26,.105,.8}); b.sel:SetDrawLayer('ARTWORK',1); b.sel:SetAllPoints(b.fill); b.sel:Hide()
+ b.icon=texture(b,'OVERLAY'); b.icon:SetSize(50,50); b.icon:SetPoint('LEFT',9,0); b.name=label(b,68,-25,13,'',C.white,bossPane.width-76); b.name:SetWordWrap(false)
  b.dragon=texture(b,'OVERLAY'); b.dragon:SetSize(64,64); b.dragon:SetPoint('CENTER',b.icon); b.dragon:SetTexture(media..'RarePortraitDragonFrame.tga')
  b.badge=b:CreateTexture(nil,'OVERLAY',nil,6); b.badge:SetSize(26,26); b.badge:SetPoint('CENTER',b.icon,'BOTTOMLEFT',8,5); b.badge:SetTexture(media..'BossLevelBadge.tga')
  b.level=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); b.level:SetPoint('CENTER',b.badge); b.level:SetTextColor(1,1,1)
@@ -215,9 +228,9 @@ local function bossRow(i)
 end
 local function itemRow(i)
  if lootRows[i] then return lootRows[i] end
- local b=CreateFrame('Button',nil,lootPane.child); b:SetSize(lootPane.width-4,42); b:SetPoint('TOPLEFT',2,-(i-1)*44); solid(b,{.105,.09,.075,1}); border(b)
- b.icon=texture(b,'ARTWORK'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,13,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,lootPane.width-100,-13,13,'',C.muted,92)
- local hl=texture(b,'HIGHLIGHT',{.8,.6,.25,.12}); hl:SetAllPoints()
+ local b=CreateFrame('Button',nil,lootPane.child); b:SetSize(lootPane.width-4,42); b:SetPoint('TOPLEFT',2,-(i-1)*44); solid(b,{.105,.09,.075,1}); encounterCard(b)
+ b.icon=texture(b,'OVERLAY'); b.icon:SetSize(32,32); b.icon:SetPoint('LEFT',6,0); b.name=label(b,48,-12,13,'',C.white,275); b.name:SetWordWrap(false); b.category=label(b,330,-13,13,'',C.muted,118); b.category:SetWordWrap(false); b.sub=label(b,lootPane.width-100,-13,13,'',C.muted,92)
+ local hl=texture(b,'HIGHLIGHT',{.8,.6,.25,.12}); hl:SetAllPoints(b.fill)
  b:SetScript('OnEnter',function(self) if self.data and GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetHyperlink('item:'..self.data.id); GameTooltip:Show() end end); b:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
  lootRows[i]=b; return b
 end
