@@ -209,8 +209,8 @@ renderItems=function(reset)
 end
 openBoss=function(b)
  if selectedBoss==b then return end
- selectedBoss=b; for _,r in ipairs(bossRows) do if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
- detail.bossTitle:SetText(D.journal.name(b)); detail.bossIcon:Show(); portrait(detail.bossIcon,b)
+ selectedBoss=b; for _,r in ipairs(bossRows) do local bg=theme and theme.row or {.105,.09,.075,1}; local sel=theme and theme.rowSelected or {.38,.26,.105,.8}; local alpha=sel[4] or 1; D.Resources.PortraitBackground(r.icon,r.data==b and {sel[1]*alpha+bg[1]*(1-alpha),sel[2]*alpha+bg[2]*(1-alpha),sel[3]*alpha+bg[3]*(1-alpha)} or bg); if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
+ detail.bossTitle:SetText(D.journal.name(b)); detail.bossIcon:Show(); D.Resources.PortraitBackground(detail.bossIcon,theme and theme.right or C.panel); portrait(detail.bossIcon,b)
  local real=not b.trash and not b.recipeTab
  local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or selectedInstance.name]
  local level=levels and levels[b.name]
@@ -496,7 +496,7 @@ openInstance=function(d)
  paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); paint(detail.questLeft.fill,theme and theme.left or C.panel); paint(detail.questRight.fill,{.76,.63,.43,1}); paint(detail.mapPanel.fill,theme and theme.right or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); for _,header in pairs(lootHeaders) do header:Hide() end; items={}; lootPane:resize(0,true)
  detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(L('掉落物品','Loot')); D.Resources.HidePortraitModel(detail.bossIcon); detail.bossIcon:Hide(); detail.bossDragon:Hide(); detail.bossBadge:Hide(); detail.bossLevel:Hide()
- for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
+ for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); D.Resources.PortraitBackground(r.icon,theme and theme.row or {.105,.09,.075,1}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
   local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or d.name]
   local level=levels and levels[b.name]
   r.badge:SetShown(level~=nil and not b.trash and not b.recipeTab)

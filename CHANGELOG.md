@@ -1,3 +1,7 @@
+## Experimental circular model viewport
+
+- Simulate circular boss portraits with reusable opaque corner strips, synchronized with card selection colors. Raise portrait decorations above model and mask. Map markers retain rectangular models because map backgrounds are not solid. Client verification pending.
+
 ## Model highlight layering
 
 - Raise model frames above card selection layers. Circular model clipping remains unsupported by the current texture mask approach; verify frame ordering in client.

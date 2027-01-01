@@ -46,7 +46,7 @@ end
 local models=setmetatable({}, {__mode='k'})
 function R.HidePortraitModel(texture)
  local model=models[texture]
- if model then model.dlReady=false; model:Hide() end
+ if model then model.dlReady=false; model:Hide(); if model.dlMask then model.dlMask:Hide() end end
  texture:SetAlpha(1)
 end
 function R.ShowPortraitModel(texture,boss)
@@ -79,5 +79,37 @@ function R.ShowPortraitModel(texture,boss)
  model.dlReady=true
  texture:SetAlpha(0)
  if texture:IsShown() then model:Show() end
+ if texture.dlPortraitBackground then R.PortraitBackground(texture,texture.dlPortraitBackground) end
  return true
+end
+
+-- Opaque scanline corners simulate a circular viewport on solid card backgrounds.
+function R.PortraitBackground(texture,color)
+ texture.dlPortraitBackground=color
+ local model=models[texture]
+ if not model or not model.dlReady or not color then return end
+ local mask=model.dlMask
+ if not mask then
+  mask=CreateFrame('Frame',nil,model:GetParent())
+  mask:EnableMouse(false); mask:SetAllPoints(model); mask.parts={}
+  model.dlMask=mask
+ end
+ mask:SetFrameLevel(model:GetFrameLevel()+1)
+ local w,h=model:GetWidth(),model:GetHeight()
+ local radius=math.min(texture:GetWidth(),texture:GetHeight())/2
+ local n=40
+ for i=1,n do
+  local y=(i-.5)*h/n-h/2
+  local cut=math.max(0,w/2-math.sqrt(math.max(0,radius*radius-y*y)))
+  for side=1,2 do
+   local j=(i-1)*2+side
+   local t=mask.parts[j]
+   if not t then t=mask:CreateTexture(nil,'ARTWORK'); mask.parts[j]=t end
+   t:SetColorTexture(color[1],color[2],color[3],1)
+   t:ClearAllPoints()
+   t:SetPoint(side==1 and 'TOPLEFT' or 'TOPRIGHT',mask,side==1 and 'TOPLEFT' or 'TOPRIGHT',0,-(i-1)*h/n)
+   t:SetSize(cut,h/n+.02); t:SetShown(cut>0)
+  end
+ end
+ mask:Show()
 end
