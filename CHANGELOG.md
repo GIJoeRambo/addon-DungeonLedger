@@ -1,3 +1,7 @@
+## DungeonJournal data integration (alpha)
+
+- Use supplied dungeon and three raid pages, including shared loot; preserve unmatched legacy raids. Match reference rates only by NPC and item ID. No client test yet.
+
 # 更新日志
 
 ## 0.5.0 UI follow-up

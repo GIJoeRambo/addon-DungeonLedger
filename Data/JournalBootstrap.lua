@@ -1,0 +1,3 @@
+local _, D = ...
+D.Constants = D.Constants or {}
+D.Constants.ALBA_FAIRMOON_LOCATION = "Alba Fairmoon, Sentinel Hill inn, Westfall"

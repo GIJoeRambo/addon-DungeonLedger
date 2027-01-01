@@ -5,6 +5,15 @@
 ## SavedVariablesPerCharacter: DungeonLedgerDB
 Core.lua
 Data\Catalogue.lua
+Data\JournalBootstrap.lua
+Data\Dungeons.lua
+Data\Bosses.lua
+Data\SharedLoot.lua
+Data\RouteDrops.lua
+Data\JournalRaidData.lua
+Localization\Content_zhCN.lua
+Localization\Content_zhTW.lua
+Data\JournalAdapter.lua
 Data\Art.lua
 UI\ThemeData.lua
 Journal.lua
