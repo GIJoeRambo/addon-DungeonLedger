@@ -60,7 +60,7 @@ local portraitMasks={}
 local function portrait(t,boss)
  local mask=portraitMasks[t]
  local generated=D.Resources.ApplyPortrait(t,boss)
- if (generated or boss.customIcon) and not boss.trash then
+ if not boss.trash and not boss.recipeTab then
   if not mask then
    local parent=t:GetParent()
    if parent and parent.CreateMaskTexture and t.AddMaskTexture then

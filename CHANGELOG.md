@@ -1,3 +1,7 @@
+## Boss portrait fallback correction
+
+- Allow valid display IDs to override custom icons, resolve legacy boss metadata through explicit aliases, and mask fallback portraits. No guessed display IDs.
+
 ## Remove bundled boss portraits
 
 - Remove numeric static portrait assets and use native question-mark fallback. Preserve special icons and other art.

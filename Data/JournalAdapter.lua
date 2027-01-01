@@ -39,6 +39,9 @@ for _, name in ipairs(D.ORDER or {}) do
   for _, b in ipairs(prior and prior.bosses or {}) do oldBosses[b.name]=b end
   for _, b in ipairs(raw.bosses or {}) do
    local match=oldBosses[b.name]
+   if not match then
+    for _,alias in ipairs(b.aliases or {}) do if oldBosses[alias] then match=oldBosses[alias]; break end end
+   end
    if not match and b.npcID then
     for _, candidate in ipairs(prior and prior.bosses or {}) do if candidate.npcID==b.npcID then match=candidate; break end end
    end

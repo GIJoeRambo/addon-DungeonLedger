@@ -51,7 +51,7 @@ end
 function R.ShowPortraitModel(texture,boss)
  R.HidePortraitModel(texture)
  local id=tonumber(boss.displayID)
- if not id or id<=0 or boss.trash or boss.recipeTab or boss.customIcon then return false end
+ if not id or id<=0 or boss.trash or boss.recipeTab then return false end
  local parent=texture:GetParent()
  if not parent then return false end
  local model=models[texture]
@@ -123,7 +123,7 @@ function R.ApplyPortrait(texture,boss)
  R.HidePortraitModel(texture)
  R.Image(texture,R.Portrait(boss),R.Texture('unknown'))
  local id=tonumber(boss.displayID)
- if not id or id<=0 or boss.trash or boss.customIcon or boss.recipeTab then return false end
+ if not id or id<=0 or boss.trash or boss.recipeTab then return false end
  if type(SetPortraitTextureFromCreatureDisplayID)~='function' then return false end
  local ok,result=pcall(SetPortraitTextureFromCreatureDisplayID,texture,id)
  if not ok or result==false then
