@@ -378,34 +378,52 @@ local function questDetail(q)
  local money=raw:match('(%d+g%s*%d*s?%s*%d*c?)') or raw:match('(%d+s%s*%d*c?)') or raw:match('(%d+c)')
  local summary={}
  local names={["Kirin Tor"]="肯瑞托",["Argent Dawn"]="银色黎明",["Darnassus"]="达纳苏斯",["Ironforge"]="铁炉堡",["Stormwind"]="暴风城",["Gnomeregan Exiles"]="诺莫瑞根流亡者",["Thunder Bluff"]="雷霆崖",["Orgrimmar"]="奥格瑞玛",["Undercity"]="幽暗城",["Darkspear Trolls"]="暗矛巨魔",["Booty Bay"]="藏宝海湾",["Ratchet"]="棘齿城",["Alliance"]="联盟",["Horde"]="部落"}
- if xp then summary[#summary+1]={ '+'..tostring(xp),L('经验','Experience')} end
+ if xp then summary[#summary+1]={'XP','+'..tostring(xp),'xp'} end
  for faction,amount in raw:gmatch('([%a][%a%s%-]+)%s+%+(%d+)') do
   faction=faction:match('^%s*(.-)%s*$')
   local name=faction
   if GetLocale()=='zhCN' then name=names[faction] or faction end
   summary[#summary+1]={'+'..amount,name}
  end
- if money then summary[#summary+1]={money,L('钱币','Money')} end
+ if money then
+  local coins={}
+  local icons={g='Gold',s='Silver',c='Copper'}
+  for n,u in money:gmatch('(%d+)%s*([gsc])') do
+   coins[#coins+1]=n..' |TInterface\\MoneyFrame\\UI-'..icons[u]..'Icon:15:15:0:0|t'
+  end
+  if #coins>0 then summary[#summary+1]={table.concat(coins,'  '),'','money'} end
+ end
  p.summary:Hide(); p.rewardBadges=p.rewardBadges or {}; clear(p.rewardBadges)
- local x=8; local lineHeight=26
+ if #summary>0 then y=y+10 end
+ local x=8; local lineHeight=34
  for i,v in ipairs(summary) do
   local badge=p.rewardBadges[i]
   if not badge then
-   badge=CreateFrame('Frame',nil,p.scroll.child); badge:SetHeight(24); solid(badge,{.075,.15,.065,1}); questBevel(badge,8)
-   badge.amountBg=texture(badge,'ARTWORK',{.19,.46,.12,1}); badge.amountBg:SetPoint('TOPLEFT',3,-3); badge.amountBg:SetHeight(18)
-   badge.amount=label(badge,7,-4,13,'',C.white); questFont(badge.amount,13)
-   badge.name=label(badge,0,-4,13,'',C.white); questFont(badge.name,13)
+   badge=CreateFrame('Frame',nil,p.scroll.child); badge:SetHeight(32)
+   local bg=solid(badge,{.075,.15,.065,1}); bg:ClearAllPoints(); bg:SetPoint('TOPLEFT',4,-4); bg:SetPoint('BOTTOMRIGHT',-4,4)
+   questBevel(badge,12)
+   badge.amountBg=texture(badge,'ARTWORK',{.19,.46,.12,1}); badge.amountBg:SetPoint('TOPLEFT',5,-5); badge.amountBg:SetHeight(22)
+   badge.amount=label(badge,11,-8,13,'',C.white); questFont(badge.amount,13)
+   badge.name=label(badge,0,-8,13,'',C.white); questFont(badge.name,13)
    p.rewardBadges[i]=badge
   end
   badge.amount:SetText(v[1]); badge.name:SetText(v[2])
-  local aw=math.ceil(badge.amount:GetStringWidth())+8
-  local w=aw+math.ceil(badge.name:GetStringWidth())+18
+  local aw=math.ceil(badge.amount:GetStringWidth())+12
+  local w=aw+math.ceil(badge.name:GetStringWidth())+24
+  local isXP=v[3]=='xp'; local isMoney=v[3]=='money'
+  paint(badge.fill,isXP and {.26,.17,.42,1} or isMoney and {.16,.10,.035,1} or {.075,.15,.065,1})
+  paint(badge.amountBg,isXP and {.45,.20,.80,1} or {.19,.46,.12,1})
+  badge.amountBg:SetShown(not isMoney)
+  if badge.questRim then
+   if isXP then badge.questRim:SetBackdropBorderColor(.55,.40,.75,1)
+   elseif isMoney then badge.questRim:SetBackdropBorderColor(.65,.46,.18,1)
+   else badge.questRim:SetBackdropBorderColor(.35,.58,.25,1) end
+  end
   if x+w>474 and x>8 then x=8; y=y+lineHeight end
-  badge.amountBg:SetWidth(aw); badge.name:ClearAllPoints(); badge.name:SetPoint('TOPLEFT',aw+10,-4)
+  badge.amountBg:SetWidth(aw); badge.name:ClearAllPoints(); badge.name:SetPoint('TOPLEFT',aw+13,-8)
   badge:SetWidth(w); badge:ClearAllPoints(); badge:SetPoint('TOPLEFT',x,-y); badge:Show(); x=x+w+6
  end
- if #summary>0 then y=y+lineHeight+16 end
- y=y+10
+ if #summary>0 then y=y+lineHeight+5 else y=y+10 end
  local fallback=D.PREREQ_REWARD_ITEMS_FALLBACK and D.PREREQ_REWARD_ITEMS_FALLBACK[q.id]
  local rewards=q.rewardItems
  if not rewards or #rewards==0 then rewards=fallback and fallback.items or {} end
