@@ -173,25 +173,33 @@ local function itemRow(i)
 end
 local function lootGroup(v)
  local c=(v.category or ''):lower()
- if c:find('recipe',1,true) or c:find('blueprint',1,true) then return 3 end
  local first=c:match('^[^,]+') or c
- if c:find('shield',1,true) or c:find('held in off',1,true) then return 2 end
- if first=='main hand' or first=='one-hand' or first=='two-hand' or first=='ranged' or first=='thrown' or first=='off hand' then return 1 end
- local armor={head=true,shoulder=true,chest=true,wrist=true,hands=true,waist=true,legs=true,feet=true,back=true,neck=true,finger=true,trinket=true,relic=true,shirt=true}
- if armor[first] then return 2 end
+ if c:find('recipe',1,true) or c:find('blueprint',1,true) then return 4 end
+ if first=='relic' or c:find('libram',1,true) or c:find('idol',1,true) or c:find('totem',1,true) or c:find('sigil',1,true) then return 2 end
  local lookup=GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
  if type(lookup)=='function' then
-  local ok,_,_,_,_,_,class=pcall(lookup,v.id)
-  if ok then if class==2 then return 1 elseif class==4 then return 2 elseif class==9 then return 3 end end
+  local ok,_,_,_,equip,_,class,subclass=pcall(lookup,v.id)
+  if ok then
+   if equip=='INVTYPE_RELIC' or (class==4 and subclass and subclass>=7 and subclass<=10) then return 2 end
+   if class==2 then return 1 elseif class==4 then return 3 elseif class==9 then return 4 end
+  end
  end
- return 4
+ if c:find('shield',1,true) or c:find('held in off',1,true) then return 3 end
+ if first=='main hand' or first=='one-hand' or first=='two-hand' or first=='ranged' or first=='thrown' or c:find('wand',1,true) then return 1 end
+ if first=='off hand' or first=='off-hand' then
+  for _,w in ipairs({'axe','dagger','sword','mace','fist weapon','wand','weapon'}) do if c:find(w,1,true) then return 1 end end
+  return 3
+ end
+ local armor={head=true,shoulder=true,chest=true,wrist=true,hands=true,waist=true,legs=true,feet=true,back=true,neck=true,finger=true,trinket=true,shirt=true}
+ if armor[first] then return 3 end
+ return 5
 end
 renderItems=function(reset)
  clear(lootRows); clear(lootHeaders)
  visibleItems={}
- local groups={{},{},{},{}}
+ local groups={{},{},{},{},{}}
  for _,v in ipairs(items) do local g=lootGroup(v); groups[g][#groups[g]+1]=v end
- local titles={L('武器','Weapons'),L('装备','Armor & accessories'),L('图纸与配方','Recipes & plans'),L('其他物品','Other items')}
+ local titles={L('武器','Weapons'),L('圣物','Relics'),L('装备','Armor & accessories'),L('图纸与配方','Recipes & plans'),L('其他物品','Other items')}
  local i,y=0,0
  for g,entries in ipairs(groups) do
  if #entries>0 then
@@ -249,6 +257,11 @@ openBoss=function(b)
  if selectedBoss==b then return end
  selectedBoss=b; for _,r in ipairs(bossRows) do if r:IsShown() and r.data==b then r.sel:Show(); tint(r.name,C.gold) else r.sel:Hide(); tint(r.name,C.white) end end
  detail.bossTitle:SetText(D.journal.name(b)); portrait(detail.bossIcon,b); detail.bossIcon:Show()
+ local real=not b.trash and not b.recipeTab
+ local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or selectedInstance.name]
+ local level=levels and levels[b.name]
+ detail.bossDragon:SetShown(real); if b.rare then detail.bossDragon:SetVertexColor(1,1,1) else detail.bossDragon:SetVertexColor(1,.76,.32) end
+ detail.bossBadge:SetShown(real and level~=nil); detail.bossLevel:SetShown(real and level~=nil); detail.bossLevel:SetText(level or '')
 
  local rows,err=D.journal.loot(selectedInstance,b); items=rows or {}; detail.lootStatus:SetText(err and reason() or string.format(L('%d 件物品','%d items'),#items)); renderItems(true)
 end
@@ -325,7 +338,7 @@ openInstance=function(d)
  selectedInstance=d; selectedBoss=nil; mapFloor=1; theme=D.THEMES[d.name] or D.THEMES[d.key=='stratholme' and 'Stratholme: Living' or d.key=='stockade' and 'The Stockade' or d.key=='deadmines' and 'The Deadmines' or ''];
  paint(detail.left.fill,theme and theme.left or C.panel); paint(detail.right.fill,theme and theme.right or C.panel); paint(detail.banner.fill,theme and theme.header or C.panel); home:Hide(); detail:Show(); full.back:Show(); full.crumb:SetText(D.journal.name(d)); detail.hero:SetShown(cover(detail.hero,d,true)); detail.title:SetText(D.journal.name(d)..'  ·  '..instanceLevels(d))
  local rows,err=D.journal.bosses(d); encounters=rows or {}; clear(bossRows); clear(lootRows); clear(lootHeaders); items={}; lootPane:resize(0,true)
- detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(''); detail.bossIcon:Hide()
+ detail.bossStatus:SetText(err and reason(err) or string.format(L('%d 位首领','%d encounters'),#encounters)); detail.bossTitle:SetText(L('选择首领','Select an encounter')); detail.lootStatus:SetText(''); detail.bossIcon:Hide(); detail.bossDragon:Hide(); detail.bossBadge:Hide(); detail.bossLevel:Hide()
  for i,b in ipairs(encounters) do local r=bossRow(i); r.data=b; paint(r.fill,theme and theme.row or {.105,.09,.075,1}); paint(r.sel,theme and theme.rowSelected or {.38,.26,.105,.8}); portrait(r.icon,b); r.name:SetText(D.journal.name(b)); r.sel:Hide()
   local levels=D.BOSS_LEVELS and D.BOSS_LEVELS[b.fdjDungeon or d.name]
   local level=levels and levels[b.name]
@@ -368,7 +381,7 @@ function D.init()
  detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-59); detail:SetSize(856,530); detail:Hide()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetPoint('BOTTOMRIGHT',-1,1); local dim=texture(banner,'ARTWORK',{.025,.02,.015,.48}); dim:SetAllPoints(detail.hero); detail.title=label(banner,20,-10,24,'',{1,.87,.55},800); local subtitle=label(banner,21,-43,13,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),{1,1,1},800); for _,fs in ipairs({detail.title,subtitle}) do local font,size=fs:GetFont(); if font then fs:SetFont(font,size,'OUTLINE') end; fs:SetShadowColor(0,0,0,1); fs:SetShadowOffset(1,-1) end
  local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
- local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(54,54); detail.bossIcon:SetPoint('TOPLEFT',12,-12); detail.bossTitle=label(right,78,-27,19,'',C.gold,480); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,12,-101,11,'',C.muted,470); label(right,15,-124,11,L('物品名称','Item'),C.muted); label(right,339,-124,11,L('类别','Category'),C.muted); label(right,462,-124,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-144,565,289)
+ local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(60,60); detail.bossIcon:SetPoint('TOPLEFT',16,-10); detail.bossDragon=texture(right,'OVERLAY'); detail.bossDragon:SetSize(77,77); detail.bossDragon:SetPoint('CENTER',detail.bossIcon); detail.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); detail.bossBadge=right:CreateTexture(nil,'OVERLAY',nil,6); detail.bossBadge:SetSize(30,30); detail.bossBadge:SetPoint('CENTER',detail.bossIcon,'BOTTOMLEFT',9,5); detail.bossBadge:SetTexture(media..'BossLevelBadge.tga'); detail.bossLevel=right:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); detail.bossLevel:SetPoint('CENTER',detail.bossBadge); detail.bossLevel:SetTextColor(1,1,1); detail.bossTitle=label(right,94,-27,19,'',C.gold,460); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,370,-79,15,'',C.muted,194); detail.lootStatus:SetJustifyH('RIGHT'); label(right,15,-105,11,L('物品名称','Item'),C.muted); label(right,339,-105,11,L('类别','Category'),C.muted); label(right,462,-105,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-125,565,308)
  detail.title:SetWidth(490); detail.tabs={}
  detail.tabs.map=button(banner,518,-22,96,30,L('地图','Map'),function() switchMode('map') end)
  detail.tabs.bosses=button(banner,622,-22,96,30,L('首领','Bosses'),function() switchMode('bosses') end)
