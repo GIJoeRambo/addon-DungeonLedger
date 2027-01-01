@@ -391,7 +391,7 @@ local function showQuests(keep)
   end
   row.quest=q; row.parentQuest=parent; row.chain:SetShown(not child and D.QUEST_PREREQ_CHAINS and #(D.QUEST_PREREQ_CHAINS[q.id] or {})>0 or false); local completed=questDone(q)
   paint(row.fill,(q==questSelected or q==questExpanded or (questSelected and q.id==questSelected.id)) and (theme and theme.rowSelected or {.38,.26,.105,1}) or (theme and theme.row or C.panel))
-  if row.questRim then row.questRim:SetBackdropBorderColor(completed and .38 or .57,completed and 1 or .40,completed and .30 or .22,1) end
+  if row.questRim then row.questRim:SetBackdropBorderColor(completed and .27 or .57,completed and .65 or .40,completed and .22 or .22,1) end
   tint(row.txt,completed and {.35,.85,.3} or C.gold); row.check:SetShown(completed); classIcon(row.class,q)
   row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
   row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required'))
