@@ -347,7 +347,9 @@ local function styleModeTab(b,active)
  b.active=active
  paint(b.fill,active and {.39,.235,.075,1} or {.10,.085,.065,1})
  b.rim:SetAlpha(active and 1 or .42)
- b.shine:SetAlpha(active and .85 or .12)
+ b.glow:SetAlpha(active and .65 or 0)
+ b.bevelTop:SetAlpha(active and .8 or .32)
+ b.bevelBottom:SetAlpha(active and .9 or .65)
  b.caption:SetTextColor(active and 1 or .78,active and .88 or .67,active and .57 or .46)
  b.icon:SetAlpha(active and 1 or .83)
 end
@@ -356,14 +358,25 @@ local function modeTab(parent,x,txt,kind)
  solid(b,{.10,.085,.065,1})
  b.rim=texture(b,'BORDER',{.88,.65,.30,1}); b.rim:SetAllPoints()
  local inner=texture(b,'ARTWORK',{.10,.085,.065,1}); inner:SetPoint('TOPLEFT',1,-1); inner:SetPoint('BOTTOMRIGHT',-1,1); b.fill=inner
- b.shine=texture(b,'OVERLAY',{1,.78,.38,1}); b.shine:SetPoint('BOTTOMLEFT',4,2); b.shine:SetPoint('BOTTOMRIGHT',-4,2); b.shine:SetHeight(2)
+ local glow=CreateFrame('Frame',nil,b,BackdropTemplateMixin and 'BackdropTemplate' or nil)
+ glow:SetPoint('TOPLEFT',-5,5); glow:SetPoint('BOTTOMRIGHT',5,-5)
+ if glow.SetBackdrop then
+  glow:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12})
+  glow:SetBackdropBorderColor(1,.68,.22,.8)
+ else
+  border(glow,{.8,.55,.2})
+ end
+ glow:EnableMouse(false); b.glow=glow
+ b.bevelTop=texture(b,'ARTWORK',{.94,.72,.39,.65}); b.bevelTop:SetPoint('TOPLEFT',2,-2); b.bevelTop:SetPoint('TOPRIGHT',-2,-2); b.bevelTop:SetHeight(1)
+ b.bevelBottom=texture(b,'ARTWORK',{.025,.018,.01,1}); b.bevelBottom:SetPoint('BOTTOMLEFT',2,1); b.bevelBottom:SetPoint('BOTTOMRIGHT',-2,1); b.bevelBottom:SetHeight(3)
+ local sheen=texture(b,'ARTWORK',{1,.83,.52,.09}); sheen:SetPoint('TOPLEFT',2,-3); sheen:SetPoint('TOPRIGHT',-2,-3); sheen:SetHeight(12)
  b.icon=texture(b,'OVERLAY'); b.icon:SetSize(24,24); b.icon:SetPoint('LEFT',5,0)
  if kind=='map' then b.icon:SetTexture('Interface\\Icons\\Ability_Spy'); b.icon:SetTexCoord(.07,.93,.07,.93)
  elseif kind=='bosses' then b.icon:SetTexture('Interface\\TargetingFrame\\UI-RaidTargetingIcon_8')
  else b.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon'); if b.icon.SetAtlas then pcall(b.icon.SetAtlas,b.icon,'QuestNormal',false) end end
  b.caption=label(b,0,0,13,txt,C.gold); b.caption:ClearAllPoints(); b.caption:SetPoint('CENTER',10,0); b.caption:SetShadowColor(0,0,0,1); b.caption:SetShadowOffset(1,-1)
  local hl=texture(b,'HIGHLIGHT',{1,.76,.32,.16}); hl:SetAllPoints()
- b:SetScript('OnEnter',function(self) self.rim:SetAlpha(1); self.shine:SetAlpha(1) end)
+ b:SetScript('OnEnter',function(self) self.rim:SetAlpha(1); self.glow:SetAlpha(self.active and .85 or .35); self.bevelTop:SetAlpha(.9) end)
  b:SetScript('OnLeave',function(self) styleModeTab(self,self.active) end)
  b:SetScript('OnMouseDown',function(self) self.icon:SetPoint('LEFT',6,-1); self.caption:SetPoint('CENTER',11,-1) end)
  b:SetScript('OnMouseUp',function(self) self.icon:SetPoint('LEFT',5,0); self.caption:SetPoint('CENTER',10,0) end)
