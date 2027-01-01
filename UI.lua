@@ -30,10 +30,10 @@ local function label(f,x,y,size,txt,color,w)
  local t=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); t:SetPoint('TOPLEFT',x,y); local font=t:GetFont(); if font then t:SetFont(font,size,'') end; t:SetJustifyH('LEFT'); t:SetJustifyV('TOP'); tint(t,color or C.white); if w then t:SetWidth(w) end; t:SetText(txt or ''); return t
 end
 local function button(f,x,y,w,h,txt,fn)
- local b=CreateFrame('Button',nil,f); b:SetSize(w,h); b:SetPoint('TOPLEFT',x,y); solid(b,{.15,.115,.075,1}); border(b); local t=label(b,0,0,13,txt,C.gold); t:ClearAllPoints(); t:SetPoint('CENTER'); local hl=texture(b,'HIGHLIGHT',{.7,.52,.22,.18}); hl:SetAllPoints(); b:SetScript('OnClick',fn); return b
+ local b=CreateFrame('Button',nil,f); b:SetSize(w,h); b:SetPoint('TOPLEFT',x,y); solid(b,{.15,.115,.075,1}); b.baseEdges=border(b); local t=label(b,0,0,13,txt,C.gold); t:ClearAllPoints(); t:SetPoint('CENTER'); local hl=texture(b,'HIGHLIGHT',{.7,.52,.22,.18}); hl:SetAllPoints(); b:SetScript('OnClick',fn); return b
 end
 local function panel(parent,x,y,w,h)
- local f=CreateFrame('Frame',nil,parent); f:SetPoint('TOPLEFT',x,y); f:SetSize(w,h); solid(f,C.panel); border(f); return f
+ local f=CreateFrame('Frame',nil,parent); f:SetPoint('TOPLEFT',x,y); f:SetSize(w,h); solid(f,C.panel); f.baseEdges=border(f); return f
 end
 local function frame(w,h,key)
  local f=CreateFrame('Frame',nil,UIParent); f:SetSize(w,h); f:SetPoint(key=='mini' and 'TOPRIGHT' or 'CENTER',key=='mini' and -180 or 0,key=='mini' and -170 or 0); f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag('LeftButton'); f:SetFrameStrata('DIALOG')
@@ -292,9 +292,10 @@ local questFaction=(UnitFactionGroup and UnitFactionGroup('player')) or 'Allianc
 local questSelected,questExpanded
 local ink={.20,.12,.055}
 local function questBevel(f,edgeSize)
+ for _,e in ipairs(f.baseEdges or {}) do e:Hide() end
  if not BackdropTemplateMixin then return end
  local rim=CreateFrame('Frame',nil,f,'BackdropTemplate')
- rim:SetAllPoints(); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
+ rim:SetAllPoints(); rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=edgeSize or 10})
  rim:SetBackdropBorderColor(.67,.49,.27,1); rim:EnableMouse(false); f.questRim=rim
 end
 local function rewardText(v)
@@ -385,22 +386,27 @@ local function showQuests(keep)
  if not keep then questSelected=qs[1]; questExpanded=nil end
  local done=0; for _,q in ipairs(qs) do if questDone(q) then done=done+1 end end
  p.status:SetText(done..' / '..#qs..L(' 个任务',' quests'))
- for side,b in pairs(p.factions) do paint(b.fill,side==questFaction and {.35,.30,.12,1} or C.panel) end
+ for side,b in pairs(p.factions) do
+  local active=side==questFaction
+  local c=theme and theme.rowSelected or {.38,.26,.105,1}
+  paint(b.fill,active and c or (theme and theme.row or C.panel))
+  if b.questRim then b.questRim:SetBackdropBorderColor(math.min(1,c[1]+.25),math.min(1,c[2]+.25),math.min(1,c[3]+.25),active and 1 or .65) end
+ end
  local y,i=0,0
  local function add(q,child,parent)
   i=i+1; local row=p.rows[i]
   if not row then
-   row=button(p.scroll.child,2,0,270,46,'',function() end); row.edges=border(row); for _,e in ipairs(row.edges) do e:Hide() end; questBevel(row,9); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
+   row=button(p.scroll.child,0,0,277,54,'',function() end); questBevel(row,10); row.fill:ClearAllPoints(); row.fill:SetPoint('TOPLEFT',3,-3); row.fill:SetPoint('BOTTOMRIGHT',-3,3)
    row.icon=texture(row,'ARTWORK'); row.icon:SetSize(18,22); row.icon:SetPoint('LEFT',5,0); row.icon:SetTexture('Interface\\GossipFrame\\AvailableQuestIcon')
-   row.txt=label(row,28,-5,13,'',C.gold,166); row.sub=label(row,28,-23,11,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-25,0); questFont(row.txt,13); questFont(row.sub,11)
+   row.txt=label(row,30,-9,13,'',C.gold,166); row.sub=label(row,30,-29,11,'',C.muted,166); row.check=checkTexture(row); row.check:SetPoint('RIGHT',-3,0); row.class=texture(row,'OVERLAY'); row.class:SetSize(18,18); row.class:SetPoint('RIGHT',-25,0); questFont(row.txt,13); questFont(row.sub,11)
    row:SetScript('OnClick',function(self) questSelected=self.quest; questExpanded=self.parentQuest or self.quest; showQuests(true) end); p.rows[i]=row
   end
   row.quest=q; row.parentQuest=parent; local completed=questDone(q)
   paint(row.fill,(q==questSelected or (questSelected and q.id==questSelected.id)) and (theme and theme.rowSelected or {.38,.26,.105,1}) or (theme and theme.row or C.panel))
   if row.questRim then row.questRim:SetBackdropBorderColor(completed and .24 or .57,completed and .73 or .40,completed and .19 or .22,1) end
   tint(row.txt,completed and {.35,.85,.3} or C.gold); row.check:SetShown(completed); classIcon(row.class,q)
-  row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 16 or 2,-y); row:SetWidth(child and 254 or 270)
-  row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required')); row:Show(); y=y+50
+  row:ClearAllPoints(); row:SetPoint('TOPLEFT',child and 14 or 0,-y); row:SetWidth(p.scroll.width-(child and 14 or 0))
+  row.txt:SetText(questField(q,'name') or ''); row.sub:SetText(tostring(q.requires or q.level or '?')..L('级起可接','+ required')); row:Show(); y=y+60
  end
  for _,q in ipairs(qs) do
   add(q)
@@ -529,27 +535,27 @@ function D.itemCache(id,success)
  if C_Timer and type(C_Timer.After)=='function' then redrawPending=true; C_Timer.After(.25,redraw) else redraw() end
 end
 function D.init()
- full=frame(880,600,'full'); mini=frame(300,260,'mini')
- local header=panel(full,12,-7,842,43); local logo=texture(header,'ARTWORK'); logo:SetSize(30,30); logo:SetPoint('LEFT',9,0); image(logo,'Interface\\AddOns\\DungeonLedger\\Media\\ForeverIcon.tga'); label(header,48,-10,19,'DungeonLedger',C.gold)
+ full=frame(866,593,'full'); mini=frame(300,260,'mini')
+ local header=panel(full,12,-12,842,43); local logo=texture(header,'ARTWORK'); logo:SetSize(30,30); logo:SetPoint('LEFT',9,0); image(logo,'Interface\\AddOns\\DungeonLedger\\Media\\ForeverIcon.tga'); label(header,48,-10,19,'DungeonLedger',C.gold)
  full.back=button(header,244,-7,62,28,L('返回','Back'),function() renderHome(false,false) end); full.back:Hide(); full.crumb=label(header,320,-12,15,L('地下城','Dungeons'),C.muted,226); full.crumb:SetJustifyH('CENTER')
  button(header,778,-7,28,28,'−',function() show(mini) end); button(header,810,-7,28,28,'×',function() full:Hide() end)
- home=CreateFrame('Frame',nil,full); home:SetPoint('TOPLEFT',12,-59); home:SetSize(856,530)
+ home=CreateFrame('Frame',nil,full); home:SetPoint('TOPLEFT',12,-64); home:SetSize(842,517)
  button(home,4,0,96,28,L('地下城','Dungeons'),function() raid=false; catalogue={}; renderHome(true,true) end); button(home,106,0,96,28,L('团队副本','Raids'),function() raid=true; catalogue={}; renderHome(true,true) end)
  home.search=CreateFrame('EditBox',nil,home,'InputBoxTemplate'); home.search:SetSize(216,26); home.search:SetPoint('TOPLEFT',280,-1); home.search:SetAutoFocus(false); home.search:SetMaxLetters(80); home.search:SetScript('OnEscapePressed',function(self) self:ClearFocus() end); home.search:SetScript('OnTextChanged',function() if grid and home:IsShown() then renderHome(true,false) end end)
  label(home,238,-7,12,L('搜索','Find'),C.muted); home.count=label(home,667,-7,13,'',C.gold,170)
- local gallery=panel(home,0,-39,842,483)
- grid=scroll(gallery,0,-1,842,481)
- detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-59); detail:SetSize(856,530); detail:Hide()
+ local gallery=panel(home,0,-39,842,478)
+ grid=scroll(gallery,0,-1,842,476)
+ detail=CreateFrame('Frame',nil,full); detail:SetPoint('TOPLEFT',12,-64); detail:SetSize(842,517); detail:Hide()
  local banner=panel(detail,0,0,842,72); detail.banner=banner; detail.hero=texture(banner,'ARTWORK'); detail.hero:SetPoint('TOPLEFT',1,-1); detail.hero:SetPoint('BOTTOMRIGHT',-1,1); local dim=texture(banner,'ARTWORK',{.025,.02,.015,.48}); dim:SetAllPoints(detail.hero); detail.title=label(banner,20,-10,24,'',{1,.87,.55},800); local subtitle=label(banner,21,-43,13,L('地下城手册  /  首领与掉落','Instance journal  /  Encounters & loot'),{1,1,1},800); for _,fs in ipairs({detail.title,subtitle}) do local font,size=fs:GetFont(); if font then fs:SetFont(font,size,'OUTLINE') end; fs:SetShadowColor(0,0,0,1); fs:SetShadowOffset(1,-1) end
- local left=panel(detail,0,-80,252,442); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
- local right=panel(detail,262,-80,580,442); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(60,60); detail.bossIcon:SetPoint('TOPLEFT',16,-10); detail.bossDragon=texture(right,'OVERLAY'); detail.bossDragon:SetSize(77,77); detail.bossDragon:SetPoint('CENTER',detail.bossIcon); detail.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); detail.bossBadge=right:CreateTexture(nil,'OVERLAY',nil,6); detail.bossBadge:SetSize(30,30); detail.bossBadge:SetPoint('CENTER',detail.bossIcon,'BOTTOMLEFT',9,5); detail.bossBadge:SetTexture(media..'BossLevelBadge.tga'); detail.bossLevel=right:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); detail.bossLevel:SetPoint('CENTER',detail.bossBadge); detail.bossLevel:SetTextColor(1,1,1); detail.bossTitle=label(right,94,-27,19,'',C.gold,460); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,370,-79,15,'',C.muted,194); detail.lootStatus:SetJustifyH('RIGHT'); label(right,15,-105,11,L('物品名称','Item'),C.muted); label(right,339,-105,11,L('类别','Category'),C.muted); label(right,462,-105,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-125,565,308)
+ local left=panel(detail,0,-80,252,437); detail.left=left; label(left,10,-10,15,L('首领列表','Encounters'),C.gold); detail.bossStatus=label(left,10,-31,11,'',C.muted,230); bossPane=scroll(left,5,-55,242,380)
+ local right=panel(detail,262,-80,580,437); detail.right=right; detail.bossIcon=texture(right,'ARTWORK'); detail.bossIcon:SetSize(60,60); detail.bossIcon:SetPoint('TOPLEFT',16,-10); detail.bossDragon=texture(right,'OVERLAY'); detail.bossDragon:SetSize(77,77); detail.bossDragon:SetPoint('CENTER',detail.bossIcon); detail.bossDragon:SetTexture(media..'RarePortraitDragonFrame.tga'); detail.bossBadge=right:CreateTexture(nil,'OVERLAY',nil,6); detail.bossBadge:SetSize(30,30); detail.bossBadge:SetPoint('CENTER',detail.bossIcon,'BOTTOMLEFT',9,5); detail.bossBadge:SetTexture(media..'BossLevelBadge.tga'); detail.bossLevel=right:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); detail.bossLevel:SetPoint('CENTER',detail.bossBadge); detail.bossLevel:SetTextColor(1,1,1); detail.bossTitle=label(right,94,-27,19,'',C.gold,460); label(right,12,-79,15,L('掉落物品','Loot'),C.gold); detail.lootStatus=label(right,370,-79,15,'',C.muted,194); detail.lootStatus:SetJustifyH('RIGHT'); label(right,15,-105,11,L('物品名称','Item'),C.muted); label(right,339,-105,11,L('类别','Category'),C.muted); label(right,462,-105,11,L('默认掉率','DB rate'),C.muted); lootPane=scroll(right,7,-125,565,308)
  detail.title:SetWidth(490); detail.tabs={}
  detail.tabs.map=modeTab(banner,518,L('地图','Map'),'map'); detail.tabs.map:SetScript('OnClick',function() switchMode('map') end)
  detail.tabs.bosses=modeTab(banner,622,L('首领','Bosses'),'bosses'); detail.tabs.bosses:SetScript('OnClick',function() switchMode('bosses') end)
  detail.tabs.quests=modeTab(banner,726,L('任务','Quests'),'quests'); detail.tabs.quests:SetScript('OnClick',function() switchMode('quests') end)
- local ql=panel(detail,0,-80,310,442); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,372); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,8); local t=texture(b,'ARTWORK'); t:SetSize(31,31); t:SetPoint('CENTER'); t:SetTexture(media..side..'.tga'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
- local qr=panel(detail,320,-80,522,442); questBevel(qr,12); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-50,498,380); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPLEFT',290,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(24,24); qr.class:SetPoint('TOPLEFT',265,-9); local line=texture(qr,'ARTWORK',{.38,.24,.12,.8}); line:SetPoint('TOPLEFT',12,-42); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,13,'',ink); qr.locations={}; for i=1,2 do local b=button(qr,302+(i-1)*104,-8,100,27,i==1 and L('接取地图','Pickup map') or L('交付地图','Turn-in map'),function(self) end); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(245); qr:Hide()
- local mp=panel(detail,0,-80,842,442); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
+ local ql=panel(detail,0,-80,310,437); questBevel(ql,12); detail.questLeft=ql; ql.rows={}; label(ql,10,-10,15,L('任务列表','Quests'),C.gold); ql.status=label(ql,10,-31,12,'',C.muted); ql.scroll=scroll(ql,10,-60,290,367); ql.factions={}; for i,side in ipairs({'Alliance','Horde'}) do local b=button(ql,194+(i-1)*56,-7,50,38,'',function() questFaction=side; showQuests() end); questBevel(b,10); b.fill:ClearAllPoints(); b.fill:SetPoint('TOPLEFT',3,-3); b.fill:SetPoint('BOTTOMRIGHT',-3,3); local t=texture(b,'ARTWORK'); t:SetSize(31,31); t:SetPoint('CENTER'); t:SetTexture(media..side..'.tga'); t:SetTexCoord(.06,.94,.06,.94); ql.factions[side]=b end; ql:Hide()
+ local qr=panel(detail,320,-80,522,437); questBevel(qr,12); detail.questRight=qr; qr.rewards={}; qr.title=label(qr,12,-12,18,'',C.gold,550); qr.scroll=scroll(qr,12,-50,498,375); qr.body=label(qr.scroll.child,8,-5,13,'',C.white,466); qr.body:SetWordWrap(true); tint(qr.body,ink); tint(qr.title,ink); questFont(qr.body,14); questFont(qr.title,18); tint(qr.title,{.94,.75,.29}); qr.title:SetShadowColor(.27,.15,.04,1); qr.title:SetShadowOffset(1,-1); qr.check=checkTexture(qr); qr.check:SetPoint('TOPLEFT',290,-10); qr.class=texture(qr,'OVERLAY'); qr.class:SetSize(24,24); qr.class:SetPoint('TOPLEFT',265,-9); local line=texture(qr,'ARTWORK',{.38,.24,.12,.8}); line:SetPoint('TOPLEFT',12,-42); line:SetSize(498,1); qr.rewardLabel=label(qr.scroll.child,8,0,13,'',ink); qr.locations={}; for i=1,2 do local b=button(qr,302+(i-1)*104,-8,100,27,i==1 and L('接取地图','Pickup map') or L('交付地图','Turn-in map'),function(self) end); b:SetScript('OnClick',function(self) openQuestMap(self.spot) end); qr.locations[i]=b end; qr.title:SetWidth(245); qr:Hide()
+ local mp=panel(detail,0,-80,842,437); detail.mapPanel=mp; mp.markers={}; mp.status=label(mp,140,-12,14,'',C.gold,550); button(mp,12,-6,54,28,'<',function() mapFloor=mapFloor-1; showMap() end); button(mp,74,-6,54,28,'>',function() mapFloor=mapFloor+1; showMap() end)
  mp.holder=CreateFrame('Frame',nil,mp); mp.holder:SetSize(570,380); mp.holder:SetPoint('TOPLEFT',136,-46); mp.art=texture(mp.holder,'ARTWORK'); mp.art:SetAllPoints(); mp:Hide()
  local mt=label(mini,10,-10,16,'DungeonLedger',C.gold); button(mini,220,-6,32,25,'+',function() show(full) end); button(mini,258,-6,32,25,'X',function() mini:Hide() end); mini.body=label(mini,10,-42,14,'',C.white,280); button(mini,10,-230,120,24,L('锁定/解锁','Lock/unlock'),function() D.db.ui.lock=not D.db.ui.lock end)
  full:SetScript('OnShow',function() if not full.opened then full.opened=true; renderHome(true,true) end end)
