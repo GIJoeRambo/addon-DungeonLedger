@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: DungeonLedger
+## Notes: Personal dungeon ledger / 副本日志
+## Version: 0.5.0-ui-alpha
+## SavedVariablesPerCharacter: DungeonLedgerDB
+Core.lua
+Data\Catalogue.lua
+Data\Art.lua
+UI\ThemeData.lua
+Journal.lua
+UI.lua

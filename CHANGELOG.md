@@ -1,0 +1,34 @@
+# 更新日志
+
+## 0.4.3-ui-alpha
+
+- 目录改为双列宽幅封面，副本名和等级分别放在左上与左下。返回时保留目录滚动位置。
+- 27 个目录条目优先读取本地 ForeverDungeonJournal 封面，缺图时显示原生封面或深色底板。
+
+## 0.4.2-data-alpha
+
+- 以离线目录替代 Encounter Journal 扫描，导入 43 个副本条目、323 条首领记录和 6,116 条掉落关联。支持中英文副本名、等级、已核对的原生封面、首领模型头像和数据库参考掉率。
+- 目录可在客户端手册 API 缺失时加载。掉率和掉落记录缺失时有独立提示。
+- Lua 语法及离线数据检查通过。验证中英文目录、分类、分区、首领及物品 ID 唯一性、领主大厅掉落和未知掉率。当前 1,400 条关联缺少掉率，70 条首领记录缺少已导入掉落，10 个目录条目有原生封面。实机渲染待验收。
+
+## 0.4.1-alpha
+
+- 将运行计时统一到 `D.elapsed`。在副本内运行时读取当前时间，离开时记录最后在本时间，已有结束时间优先。返回同一次运行时继续按进入时间计时，包含离开期间。
+- 迷你窗口的周期刷新只作用于自己的计时摘要，避免每秒重绘完整窗口的掉落列表。
+- 增加需求、来源调查与验收记录。详情布局待讨论，数据覆盖和素材待实机验证。
+- Fengari 语法检查通过，模拟事件覆盖计时越过 8 秒、离本停住、重返同一实例不增加进入次数、手动结束后固定。客户端启动与实际事件投递待验收。
+
+## 0.4.0-ui-alpha
+
+- 增加以 Encounter Journal API 为数据源的目录与详情原型。
+
+## 0.3.1
+
+- 移除可疑战斗日志注册，调整启动与窗口管理。用户确认该版本能够在 Forever 启动。
+
+## 0.5.0-ui-alpha
+- Preserve the supplied catalogue unchanged (34 dungeon entries, 9 raids, 323 encounters, 6116 loot associations).
+- Use bundled cover art, static portrait index, and supplied theme data in two-level journal UI.
+- Missing portraits use a question-mark icon; missing drop rates remain unknown. Some cover art relies on client textures or a generic raid icon.
+- Reference map, route, quest and other modules are retained but not loaded. No new combat events.
+- Client runtime verification pending. Existing income tracker remains experimental.
