@@ -1,3 +1,7 @@
+## Card pixel alignment
+
+- Replace overlapping silhouettes with independent border and interior spans, snapped to common absolute physical-pixel bounds. Refresh on show and resize. Client rendering verification pending.
+
 ## Unified card styling
 
 - All gallery, encounter, loot, quest, quest-step and reward cards inherit UI.Style.card through UI.Card. Preserve per-feature content and state colors. Shared physical-pixel outline; client verification pending.

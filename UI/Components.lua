@@ -98,10 +98,12 @@ local function encounterCard(f,options)
   local scale=f:GetEffectiveScale()
   return 768/h/(scale>0 and scale or 1)
  end
- local radius=math.max(1,math.floor(options.borderRadius or style.borderRadius))
+ local radius=math.max(0,math.floor(options.borderRadius or style.borderRadius))
  local width=math.max(0,math.floor(options.borderWidth or style.borderWidth))
  local layouts={}
- local function shape(layer,color,sub,inner)
+ -- Each scanline is partitioned into disjoint border and interior spans.
+ -- Straight edges are single rectangles; corners use fixed pixel cells.
+ local function shape(layer,color,sub,isBorder)
   local parts={}
   local function add()
    local t=texture(f,layer,color)
@@ -110,26 +112,49 @@ local function encounterCard(f,options)
    if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
    parts[#parts+1]=t; return t
   end
-  local middle=add()
-  local top,bottom={},{}
   local rows=math.max(radius,width)
-  for i=1,rows do top[i]=add(); bottom[i]=add() end
+  local middle={add(),add()}
+  local top,bottom={},{}
+  for i=1,rows do top[i]={add(),add()}; bottom[i]={add(),add()} end
   local visible=true
+  local function cut(r,y)
+   if r<=0 or y>=r then return 0 end
+   return math.max(0,math.ceil(r-math.sqrt(math.max(0,r*r-(r-y-.5)^2))-.5))
+  end
   local function layout()
    local p=pixel()
-   local edge=inner and width*p or 0
-   local function anchor(t,inset,offset,isBottom)
-    local a=isBottom and 'BOTTOM' or 'TOP'
-    local y=isBottom and offset or -offset
-    t:ClearAllPoints(); t:SetPoint(a..'LEFT',f,a..'LEFT',inset,y); t:SetPoint(a..'RIGHT',f,a..'RIGHT',-inset,y); t:SetHeight(p)
+   local left,bottomEdge,right,topEdge=f:GetLeft(),f:GetBottom(),f:GetRight(),f:GetTop()
+   local dx,dy,w,h=0,0,f:GetWidth(),f:GetHeight()
+   if left and bottomEdge and right and topEdge then
+    local function snap(v) return math.floor(v/p+.5)*p end
+    dx=snap(left)-left; dy=snap(topEdge)-topEdge
+    w=snap(right)-snap(left); h=snap(topEdge)-snap(bottomEdge)
    end
-   middle:ClearAllPoints(); middle:SetPoint('TOPLEFT',f,'TOPLEFT',edge,-rows*p); middle:SetPoint('BOTTOMRIGHT',f,'BOTTOMRIGHT',-edge,rows*p)
-   middle:SetShown(visible)
+   local function rect(t,x,y,r,z)
+    t:ClearAllPoints()
+    if visible and r>x and z>y then
+     t:SetPoint('TOPLEFT',f,'TOPLEFT',dx+x*p,dy-y*p)
+     t:SetPoint('BOTTOMRIGHT',f,'TOPLEFT',dx+r*p,dy-z*p)
+     t:Show()
+    else t:Hide() end
+   end
+   w=math.floor(w/p+.5); h=math.floor(h/p+.5)
+   local function span(pair,y,z,outer,inner,hasInterior)
+    if isBorder then
+     if hasInterior then rect(pair[1],outer,y,inner,z); rect(pair[2],w-inner,y,w-outer,z)
+     else rect(pair[1],outer,y,w-outer,z); pair[2]:Hide() end
+    else
+     if hasInterior then rect(pair[1],inner,y,w-inner,z) else pair[1]:Hide() end
+     pair[2]:Hide()
+    end
+   end
+   span(middle,rows,h-rows,0,width,true)
    for i=1,rows do
-    local inset=math.max(0,radius-i)*p+edge
-    anchor(top[i],inset,(i-1)*p,false); anchor(bottom[i],inset,(i-1)*p,true)
-    local show=visible and (not inner or i>width)
-    top[i]:SetShown(show); bottom[i]:SetShown(show)
+    local y=i-1
+    local outer=cut(radius,y)
+    local inner=width+cut(math.max(0,radius-width),y-width)
+    span(top[i],y,y+1,outer,inner,y>=width)
+    span(bottom[i],h-y-1,h-y,outer,inner,y>=width)
    end
   end
   layouts[#layouts+1]=layout; layout()
@@ -137,12 +162,14 @@ local function encounterCard(f,options)
    Show=function() visible=true; layout() end,
    Hide=function() visible=false; layout() end}
  end
- local rim=shape('BACKGROUND',options.borderColor or style.borderColor,nil,false)
+ local rim=shape('BACKGROUND',options.borderColor or style.borderColor,nil,true)
  f.questRim={SetBackdropBorderColor=function(_,...) rim:SetColorTexture(...) end}
- local function inner(layer,color,sub) return shape(layer,color,sub,true) end
+ local function inner(layer,color,sub) return shape(layer,color,sub,false) end
  f.fill=inner('ARTWORK',options.background or style.background,0)
  f.cardInner=inner
- f:HookScript('OnShow',function() for _,layout in ipairs(layouts) do layout() end end)
+ local function refresh() for _,layout in ipairs(layouts) do layout() end end
+ f:HookScript('OnShow',refresh)
+ f:HookScript('OnSizeChanged',refresh)
  return f
 end
 function UI.Card(parent,w,h,options)
