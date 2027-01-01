@@ -47,8 +47,18 @@ end
 local function scroll(parent,x,y,w,h)
  local s=CreateFrame('ScrollFrame',nil,parent); s:SetSize(w-13,h); s:SetPoint('TOPLEFT',x,y); s:EnableMouseWheel(true)
  local child=CreateFrame('Frame',nil,s); child:SetSize(w-13,h); child:SetPoint('TOPLEFT',s,'TOPLEFT'); s:SetScrollChild(child); child:SetFrameLevel(s:GetFrameLevel()+1)
- local bar=CreateFrame('Slider',nil,parent); bar:SetPoint('TOPLEFT',x+w-9,y+2); bar:SetSize(8,h-4); bar:SetOrientation('VERTICAL'); bar:SetMinMaxValues(0,1); bar:SetValueStep(1); bar:SetValue(0); solid(bar,{.12,.10,.08,1}); bar:SetThumbTexture('Interface\\Buttons\\UI-ScrollBar-Knob'); local thumb=bar:GetThumbTexture(); if thumb then thumb:SetSize(12,20) end
- bar:SetScript('OnValueChanged',function(_,v) s:SetVerticalScroll(v) end)
+ local bar=CreateFrame('Slider',nil,parent); bar:SetPoint('TOPLEFT',x+w-9,y+2); bar:SetSize(8,h-4); bar:SetOrientation('VERTICAL'); bar:SetMinMaxValues(0,1); bar:SetValueStep(1); bar:SetValue(0); solid(bar,{.12,.10,.08,1}); bar:SetThumbTexture('Interface\\Buttons\\UI-ScrollBar-Knob'); local nativeThumb=bar:GetThumbTexture()
+ if nativeThumb then nativeThumb:SetSize(8,1); nativeThumb:SetAlpha(0) end
+ local thumb=bar:CreateTexture(nil,'OVERLAY')
+ thumb:SetColorTexture(.48,.43,.34,1)
+ local thumbHeight=12
+ local function positionThumb(v)
+  local lo,hi=bar:GetMinMaxValues()
+  local fraction=hi>lo and math.max(0,math.min(1,(v-lo)/(hi-lo))) or 0
+  thumb:ClearAllPoints()
+  thumb:SetPoint('TOP',bar,'TOP',0,-(bar:GetHeight()-thumbHeight)*fraction)
+ end
+ bar:SetScript('OnValueChanged',function(_,v) s:SetVerticalScroll(v); positionThumb(v) end)
  s:SetScript('OnMouseWheel',function(_,delta) local a,b=bar:GetMinMaxValues(); bar:SetValue(math.max(a,math.min(b,bar:GetValue()-delta*80))) end)
  local obj={frame=s,child=child,bar=bar,width=w-13,height=h}
  function obj:resize(content,reset)
@@ -59,12 +69,14 @@ local function scroll(parent,x,y,w,h)
   local previous=bar:GetValue()
   if thumb then
    local track=bar:GetHeight()
-   thumb:SetSize(12,math.min(track,math.max(12,track*viewport/total)))
+   thumbHeight=math.min(track,math.max(12,track*viewport/total))
+   thumb:SetSize(8,thumbHeight)
   end
   bar:SetMinMaxValues(0,math.max(1,max))
   local value=reset and 0 or math.min(max,previous)
   bar:SetValue(value)
   s:SetVerticalScroll(value)
+  positionThumb(value)
   if max>0 then bar:Show() else bar:Hide() end
  end
  return obj
