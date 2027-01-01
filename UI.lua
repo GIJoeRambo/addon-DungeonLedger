@@ -51,7 +51,22 @@ local function scroll(parent,x,y,w,h)
  bar:SetScript('OnValueChanged',function(_,v) s:SetVerticalScroll(v) end)
  s:SetScript('OnMouseWheel',function(_,delta) local a,b=bar:GetMinMaxValues(); bar:SetValue(math.max(a,math.min(b,bar:GetValue()-delta*80))) end)
  local obj={frame=s,child=child,bar=bar,width=w-13,height=h}
- function obj:resize(content,reset) child:SetHeight(math.max(h,content)); local max=math.max(0,content-h); bar:SetMinMaxValues(0,math.max(1,max)); bar:SetValue(reset and 0 or math.min(max,bar:GetValue())); if max>0 then bar:Show() else bar:Hide(); s:SetVerticalScroll(0) end end
+ function obj:resize(content,reset)
+  local viewport=s:GetHeight()
+  local total=math.max(viewport,content)
+  local max=math.max(0,total-viewport)
+  child:SetHeight(total)
+  local previous=bar:GetValue()
+  if thumb then
+   local track=bar:GetHeight()
+   thumb:SetSize(12,math.min(track,math.max(12,track*viewport/total)))
+  end
+  bar:SetMinMaxValues(0,math.max(1,max))
+  local value=reset and 0 or math.min(max,previous)
+  bar:SetValue(value)
+  s:SetVerticalScroll(value)
+  if max>0 then bar:Show() else bar:Hide() end
+ end
  return obj
 end
 local function image(t,asset,fallback)
