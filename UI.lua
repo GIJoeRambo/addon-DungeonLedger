@@ -443,20 +443,28 @@ local function showQuests(keep)
  if questSelected then questDetail(questSelected) else detail.questRight.title:SetText(L('暂无任务','No quests')); detail.questRight.body:SetText(''); detail.questRight.level:SetText(''); detail.questRight.summary:Hide(); clear(detail.questRight.rewardBadges or {}); detail.questRight.share:Disable(); detail.questRight.check:Hide(); detail.questRight.class:Hide(); for _,section in ipairs(detail.questRight.sections) do section.head:Hide(); section.body:Hide() end; detail.questRight.rewardLabel:Hide(); for _,b in ipairs(detail.questRight.locations) do b:Hide() end; detail.questRight.scroll:resize(0,true) end
 end
 local function showMap()
- local p=detail.mapPanel; local data=D.DUNGEON_MAPS and D.DUNGEON_MAPS[selectedInstance.name]
+ local p=detail.mapPanel; local legacy=D.DUNGEON_MAPS and D.DUNGEON_MAPS[selectedInstance.name]
+ local native=D.NativeMaps[selectedInstance.name]; local data=native or legacy
+ D.MapRenderer.Clear(p)
  local floors=data and data.floors or {}; clear(p.markers); clear(p.lines or {}); p.art:Hide()
  mapFloor=math.max(1,math.min(mapFloor,#floors)); local f=floors[mapFloor]
  p.status:SetText(f and (L('楼层 ','Floor ')..mapFloor..' / '..#floors..(f.label and '  '..f.label or '')) or L('暂无地图资源','No map available'))
  if not f then return end
- local asset=f.texture
- if not asset and f.tiles then
-  local base=f.tiles:match('([^\\]+)_$')
-  if base then asset=media..'Maps\\'..base..'.blp' end
+ local nativeShown=native and D.MapRenderer.Draw(p,f)
+ if not nativeShown then
+  data=legacy; f=data and data.floors[mapFloor]
+  if not f then return end
+  local asset=f.texture
+  if not asset and f.tiles then
+   local base=f.tiles:match('([^\\]+)_$')
+   if base then asset=media..'Maps\\'..base..'.blp' end
+  end
+  if not asset then return end
+  p.art:SetTexture(asset); p.art:SetTexCoord(0,f.texRight or (f.texture and 1 or 1002/1024),0,f.texBottom or 668/1024); p.art:Show()
  end
- if not asset then return end
- p.art:SetTexture(asset); p.art:SetTexCoord(0,f.texRight or (f.texture and 1 or 1002/1024),0,f.texBottom or 668/1024); p.art:Show()
  local byFaction=D.MAP_PATHS_FACTION and D.MAP_PATHS_FACTION[selectedInstance.name]
- local paths=(byFaction and byFaction[UnitFactionGroup('player')]) or (D.MAP_PATHS and D.MAP_PATHS[selectedInstance.name])
+ local paths=nativeShown and native.paths or (byFaction and byFaction[UnitFactionGroup('player')]) or (D.MAP_PATHS and D.MAP_PATHS[selectedInstance.name])
+ local mapW,mapH=p.holder:GetWidth(),p.holder:GetHeight()
  p.lines=p.lines or {}
  if not p.routeLayer then p.routeLayer=UI.overlay(p.holder,20) end
  local li=0
@@ -472,8 +480,8 @@ local function showMap()
       if pass==1 then line:SetColorTexture(0,0,0,1) else line:SetColorTexture(1,.82,.10,1) end
       p.lines[li]=line
      end
-     line:SetStartPoint('TOPLEFT',p.holder,pts[j]*570,-pts[j+1]*380)
-     line:SetEndPoint('TOPLEFT',p.holder,pts[j+2]*570,-pts[j+3]*380); line:Show()
+     line:SetStartPoint('TOPLEFT',p.holder,pts[j]*mapW,-pts[j+1]*mapH)
+     line:SetEndPoint('TOPLEFT',p.holder,pts[j+2]*mapW,-pts[j+3]*mapH); line:Show()
     end
    end
   end
@@ -487,7 +495,7 @@ local function showMap()
     n=n+1; local row=p.markers[n]
     if not row then row=UI.mapMarker(p.holder); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
     row.boss=boss; portrait(row.icon,boss); row.dragon:SetVertexColor(1,1,1)
-    row:ClearAllPoints(); row:SetPoint('CENTER',p.holder,'TOPLEFT',m.x*570,-m.y*380); row:Show()
+    row:ClearAllPoints(); row:SetPoint('CENTER',p.holder,'TOPLEFT',m.x*mapW,-m.y*mapH); row:Show()
    end
   end
  end

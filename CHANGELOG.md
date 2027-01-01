@@ -1,3 +1,7 @@
+## Native minimap pilot
+
+- Ragefire Chasm uses native client texture IDs, matching Routes 1.8.3 route and boss coordinates. Other pages retain existing art. In-game verification pending.
+
 ## Persistent localization scan policy
 
 - Scan once per character and locale, then use saved data. `/dl locale refresh` explicitly retries missing NPC and quest names. No automatic daily scan or quest-log capture outside a scan.

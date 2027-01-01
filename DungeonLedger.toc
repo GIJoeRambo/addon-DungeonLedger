@@ -28,4 +28,6 @@ Journal.lua
 Data\JournalMaps.lua
 Data\JournalPaths.lua
 UI\Components.lua
+Map\NativeData.lua
+Map\Renderer.lua
 UI.lua
