@@ -439,9 +439,9 @@ local function showMap()
  p.status:SetText(f and (L('楼层 ','Floor ')..mapFloor..' / '..#floors..(f.label and '  '..f.label or '')) or L('暂无地图资源','No map available'))
  if not f then return end
  local nativeShown=native and D.MapRenderer.Draw(p,f,mapPaper)
- if not nativeShown and not mapPaper then
-  p.status:SetText(L("本楼层暂无原生卫星地图","Native satellite map unavailable for this floor"))
-  return
+ if not mapPaper and (not nativeShown or p.nativeLoaded~=p.nativeTotal) then
+  nativeShown=native and D.MapRenderer.Draw(p,f,true)
+  p.status:SetText(p.status:GetText().." · "..L("羊皮纸（自动回退）","Parchment (fallback)"))
  end
  if not nativeShown then
   data=legacy; f=data and data.floors[mapFloor]
@@ -474,12 +474,20 @@ local function showMap()
    end
   end
  end
- local n=0
- for _,m in ipairs(data.bosses or {}) do
-  if (m.floor or 1)==mapFloor and m.x and m.y then
-   local boss
-   for _,v in ipairs(selectedInstance.bosses) do local match=v.name==m.name; for _,id in ipairs(m.ids or {}) do if v.id==id then match=true end end; if match then boss=v; break end end
-   if boss then
+ local n,total=0,0
+ local function matches(v,m)
+  for _,id in ipairs(m.ids or {}) do if v.id==id then return true end end
+  if v.name==m.name then return true end
+  for _,alias in ipairs(v.aliases or {}) do if alias==m.name then return true end end
+ end
+ for _,boss in ipairs(selectedInstance.bosses or {}) do
+  if not boss.trash and not boss.recipeTab then
+   total=total+1
+   local m
+   for _,candidate in ipairs(data.bosses or {}) do
+    if matches(boss,candidate) and candidate.x and candidate.y then m=candidate; break end
+   end
+   if m and (m.floor or 1)==mapFloor then
     n=n+1; local row=p.markers[n]
     if not row then row=UI.mapMarker(p.holder); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
     row.boss=boss; portrait(row.icon,boss); row.dragon:SetVertexColor(1,1,1)
@@ -487,6 +495,7 @@ local function showMap()
    end
   end
  end
+ p.status:SetText(p.status:GetText().." · "..string.format(L("本层首领 %d / 全副本 %d","Floor bosses %d / Dungeon %d"),n,total))
 end
 local function modeTab(parent,x,txt,kind) return UI.modeTab(parent,x,txt,kind,theme) end
 local function styleModeTab(b,active) UI.styleModeTab(b,active,theme) end
