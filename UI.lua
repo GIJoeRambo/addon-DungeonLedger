@@ -451,7 +451,7 @@ local function showMap()
   p.art:SetTexture(asset); p.art:SetTexCoord(0,f.texRight or (f.texture and 1 or 1002/1024),0,f.texBottom or 668/1024); p.art:Show()
  end
  local byFaction=D.MAP_PATHS_FACTION and D.MAP_PATHS_FACTION[selectedInstance.name]
- local paths=nativeShown and native.paths or (byFaction and byFaction[UnitFactionGroup('player')]) or (D.MAP_PATHS and D.MAP_PATHS[selectedInstance.name])
+ local paths=nativeShown and native.paths
  local mapW,mapH=p.holder:GetWidth(),p.holder:GetHeight()
  p.lines=p.lines or {}
  if not p.routeLayer then p.routeLayer=UI.overlay(p.holder,20) end
@@ -477,17 +477,17 @@ local function showMap()
  local n,total=0,0
  local function matches(v,m)
   for _,id in ipairs(m.ids or {}) do if v.id==id then return true end end
-  if v.name==m.name then return true end
-  for _,alias in ipairs(v.aliases or {}) do if alias==m.name then return true end end
+  return v.name==m.name
  end
- for _,boss in ipairs(selectedInstance.bosses or {}) do
-  if not boss.trash and not boss.recipeTab then
+ for _,m in ipairs(native and native.bosses or {}) do
+  if (m.kind=="boss" or m.kind=="rare") and m.x and m.y then
    total=total+1
-   local m
-   for _,candidate in ipairs(data.bosses or {}) do
-    if matches(boss,candidate) and candidate.x and candidate.y then m=candidate; break end
-   end
-   if m and (m.floor or 1)==mapFloor then
+   if nativeShown and (m.floor or 1)==mapFloor then
+    local boss
+    for _,v in ipairs(selectedInstance.bosses or {}) do
+     if not v.trash and not v.recipeTab and matches(v,m) then boss=v; break end
+    end
+    boss=boss or {name=m.name,rare=m.kind=="rare"}
     n=n+1; local row=p.markers[n]
     if not row then row=UI.mapMarker(p.holder); row:SetScript('OnEnter',function(self) if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(D.journal.name(self.boss)); GameTooltip:Show() end end); row:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end); p.markers[n]=row end
     row.boss=boss; portrait(row.icon,boss); row.dragon:SetVertexColor(1,1,1)
